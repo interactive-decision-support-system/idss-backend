@@ -1,9 +1,36 @@
+# MACS: Merchant Agent Commerce System (IDSS Backend)
 
-# IDSS Backend - Multi-Domain Interactive Decision Support System
+Backend of the Interactive Decision Support System (IDSS) project: a conversational shopping agent
+for fixed product catalogs. **MACS** separates natural-language interaction from correctness-critical
+enforcement. LLMs handle understanding and response generation. Deterministic components handle
+hard-constraint filtering in SQL, brand exclusion, progressive relaxation and reasoning over product
+relations, and a session-persistent preference layer tracks constraints across turns (budget
+overwrites, exclusion reversals). The same backend serves product comparison, cart, checkout and
+service queries through MCP, UCP and ACP commerce protocols.
+
+**Paper:** *Verifying Persistent Constraint Compliance in Multi-Turn LLM Agents*, NeurIPS 2026
+Workshop "Who Verifies the Agents?". Code and stored outputs for every claim:
+[`neurips/release/macs_verifier_audit/`](neurips/release/macs_verifier_audit/README.md).
+
+## Results
+
+All systems recommend from the same catalog: GPT+Catalog and Gemini+Catalog receive MACS's top-10
+search results before every turn (see [`EVAL_METHODOLOGY_AND_ANALYSIS.md`](EVAL_METHODOLOGY_AND_ANALYSIS.md)).
+
+| Benchmark | MACS | GPT+Catalog | Gemini+Catalog |
+| :--- | :---: | :---: | :---: |
+| Multi-turn, 10 scenarios × K=5, macro Pass@5 | **60%** | 54% | 52% |
+| Single-turn, 225 queries, mean score / pass rate | 0.681 / 85.3% | | |
+
+The verifier audit qualifies these numbers. The deterministic constraint checker sat at its ceiling
+on 149 of 150 multi-turn runs, so the LLM judge drove about 97% of score variance. The final-turn
+checker missed all 15 planted carry-over violations on non-final turns. A blinded author rating of 40
+transcripts correlates with the judge (ρ = 0.69) but does not reproduce its MACS-first ranking.
+Details are in the audit README.
 
 ## Quick Start (TL;DR)
 
-**Start all local servers (backend + frontend):**
+**Start all local servers (backend on port 8001 + frontend on 3000):**
 
 ```bash
 bash start_all_local.sh
@@ -13,13 +40,13 @@ bash start_all_local.sh
 
 ```bash
 bash run_all_tests.sh
-# Expected: 571 backend tests pass, 126 frontend tests pass (March 2026)
+# Last recorded: 571 backend tests pass, 126 frontend tests pass (March 2026)
 ```
 
 **Deployed URLs:**
 
 - Frontend: <https://idss-web.vercel.app> (Vercel)
-- Backend API: see Railway dashboard → your project → deployment URL
+- Backend API: see Railway dashboard → your project → deployment URL (port 8000 in the container)
 
 ---
 
@@ -96,6 +123,10 @@ idss-backend/
 │   ├── diversification/             # Entropy bucketing
 │   └── core/                        # Controller
 │
+├── scripts/                         # Evaluation harnesses, baselines, latency benchmarks, eval_results/
+├── evaluation/                      # Earlier DeepEval / custom-judge evaluation pipeline
+├── neurips/release/                 # NeurIPS workshop verifier-audit artifacts
+├── channels/, openclaw-skill/       # Slack and OpenClaw integrations
 ├── config/default.yaml              # IDSS recommendation config
 ├── requirements.txt
 └── .env                             # Environment variables
@@ -210,36 +241,24 @@ Without Supabase import (seed data only):
 ### 4. Start the Server
 
 ```bash
-# Terminal 1: IDSS server (port 8000) — frontend connects here
 source .venv/bin/activate
-uvicorn idss.api.server:app --reload --port 8000
-
-# Terminal 2: MCP server (port 8001) — optional, same agent
-cd mcp-server
-uvicorn app.main:app --reload --port 8001
+uvicorn app.main:app --app-dir mcp-server --reload --port 8001
 ```
 
-First startup preloads vehicle embedding models (~60-120 seconds).
+This one process runs the agent, the MCP tools and vehicle search (imported directly, no separate
+IDSS server). First startup preloads vehicle embedding models (~60–120 seconds).
+`bash start_all_local.sh` does the same and also starts the frontend.
 
 ### 5. Verify
 
 ```bash
-# Health check
-curl http://localhost:8000/health
+curl http://localhost:8001/health
 
-# Test laptop search
-curl -X POST http://localhost:8000/chat \
-  -H "Content-Type: application/json" \
+curl -X POST http://localhost:8001/chat -H "Content-Type: application/json" \
   -d '{"message": "I want a gaming laptop"}'
-
-# Test book search
-curl -X POST http://localhost:8000/chat \
-  -H "Content-Type: application/json" \
+curl -X POST http://localhost:8001/chat -H "Content-Type: application/json" \
   -d '{"message": "looking for a mystery novel"}'
-
-# Test vehicle flow
-curl -X POST http://localhost:8001/chat \
-  -H "Content-Type: application/json" \
+curl -X POST http://localhost:8001/chat -H "Content-Type: application/json" \
   -d '{"message": "I need an SUV under 30k"}'
 ```
 
@@ -289,6 +308,27 @@ Every `/chat` message goes through this flow:
 | `/ucp/checkout-sessions/{id}/cancel` | POST | Cancel checkout |
 | `/session/{id}` | GET | Get session state |
 | `/session/reset` | POST | Reset/create session |
+
+## Evaluation
+
+| Script | What it runs |
+| :--- | :--- |
+| `scripts/run_geval.py` | Single-turn benchmark (225 queries): type, brand, filter, stock and explanation checks plus a GPT-4o-mini judge; `--runs K` for Pass@K, `--save` to write JSON |
+| `scripts/run_multiturn_geval.py` | Multi-turn harness: 10 scripted 3–5-turn scenarios (constraint accumulation, mind changes, brand-exclusion persistence, budget overwrite, exclusion reversal), deterministic final-turn and every-turn drift checks, plus a judge; Pass@K |
+| `scripts/run_augmented_gpt_baseline.py`, `run_augmented_gemini_baseline.py` | Catalog-bound GPT and Gemini baselines (same product pool as MACS) |
+| `scripts/run_ablation.py` | Session-state and SQL ablations |
+| `scripts/run_shopping_bench.py` | ShoppingBench evaluation |
+| `scripts/run_agent_latency_benchmark.py`, `run_mcp_latency_benchmark.py` | Agent pipeline and protocol latency |
+
+```bash
+python scripts/run_geval.py --url http://localhost:8001 --save results.json
+python scripts/run_multiturn_geval.py --url http://localhost:8001 --systems idss,gpt,gemini
+```
+
+`run_geval.py` defaults to `--url http://localhost:8000`, so pass the local port. Stored results are
+in `scripts/` and `scripts/eval_results/`. The earlier DeepEval and custom-judge pipeline is in
+`evaluation/`. The NeurIPS audit folder re-scores stored outputs only and reproduces exactly with the
+standard library: see [its README](neurips/release/macs_verifier_audit/README.md).
 
 ## Troubleshooting
 
