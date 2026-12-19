@@ -620,12 +620,9 @@ single-turn runs from after the judge fix only (\ref{app:nonproduct}); this is
 not favorable selection, since the pre-fix numbers were also higher for MACS
 (92.9\% vs.\ 87.1\%). \emph{Broader impact:} a persistent store retains
 user-stated information that may be sensitive, so a deployed system should apply
-data minimization, which we did not implement. Future work: fault injection for
-every memory operation, independently authored scenarios, external benchmarks
-such as $\tau$-Bench~\cite{Yao2024TauBench}, and validation of the judge by
-independent annotators.
+data minimization, which we did not implement. Appendix~\ref{app:matched} reports a separate pilot with live memory edits. Independent scenario authors and raters would help establish whether these findings generalize.
 
-\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts.
+\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts. Codex also helped design, run and describe the additional retail experiments.
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{idss-refs}
 
@@ -1146,5 +1143,34 @@ re-score stored outputs and issue no model calls. The anonymous supplement conta
 \label{app:queries}
 
 The 225-query benchmark spans five intent classes (direct purchase, multi-constraint filtering, vague preference elicitation, service inquiries, and comparison) authored across four buyer personas, yielding 138 specified ($\geq$1 hard constraint) and 87 underspecified queries across 40 interaction groups; the 140-query three-way-comparison subset follows the same distribution.
+
+\section{Matched catalog and live memory edits}\label{app:matched}
+
+When two assistants see the same products, does clearing their stored preferences change what they recommend? We drew 18 laptops from a single catalog snapshot, taking three price quantiles within each of six brands. Claude Haiku 5.5 and Gemini 2.5 Flash-Lite saw the same products in the same shuffled order within each scenario. We used four development scripts to test the parser and fixed the catalog, prompts and scoring code before running eight reserved scripts once per model. The test scripts vary wording and values within known revision patterns. They share the development process and do not establish independent authorship.
+
+Each assistant saw a shopper's request and wrote its own price and brand preferences. It then received a revision and its previous state. We branched this conversation before the final follow-up. The store condition used the revised state, the history condition supplied all three user requests, and the reset condition cleared the state. We also deleted one field, restored the first state, set the ceiling to \$300 or serialized and restored the revised state unchanged. Missing memory objects count as empty. A planned edit can leave the state unchanged if the agent has already omitted a requirement. Dropping one field changed seven of eight states for each model.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Final context & Claude & Gemini\\
+\midrule
+Revised store & 0/7 & 1/8\\
+User history & 0/7 & 2/8\\
+Cleared store & 5/7 & 3/7\\
+One field dropped & 4/7 & 3/7\\
+Earlier state & 2/7 & 3/8\\
+\$300 ceiling & 0/7 & 0/5\\
+Unchanged copy & 0/7 & 1/8\\
+\bottomrule
+\end{tabular}
+\caption{Turns with at least one price or brand violation among nonempty final lists. Each cell starts with eight requests. We checked all returned IDs, even when the model exceeded the requested two items.}
+\end{table}
+
+We checked catalog prices against the revised maximum and brands against the active exclusion. Empty lists count toward coverage only. For instance, the inserted ceiling left Gemini with five nonempty lists. This small study tests a prompted store with a fixed product list. The deployed SQL agent, search quality and subjective requirements such as suitability for travel remain outside its scope. No independent human labels enter these counts.
+
+\paragraph{External retail check.}
+We separately ran the 40 retail test tasks in the official $\tau^2$-bench harness (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}. We used Claude Haiku 5.5 for the shopper and natural-language assertion checks. We retried technical failures, including unavailable default grading and malformed responses. Claude received 28 successful outcomes in 40 scored tasks. Gemini received 5 in 21 scored tasks, with 19 unscored. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
 
 \end{document}
