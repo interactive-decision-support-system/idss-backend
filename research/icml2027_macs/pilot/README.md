@@ -7,3 +7,7 @@ This exploratory pilot used Haiku 5.5 for agent, user simulator and timeline ext
 The primary study asks whether judges make more errors on revision-affected actions than on comparable unaffected actions when given a machine timeline. Unchanged verdicts do not answer that question. Independent human reference labels, revision flags, matched comparisons and a blind retest remain outstanding. A human timeline is needed for the gold condition. No held-out decision follows from this pilot.
 
 Run python3 verify.py to check the shared totals and estimated token cost at the pilot rates. With local access, python3 verify.py RUN_DIRECTORY also rebuilds the aggregate from parsed ratings, scenario metadata and settled token records. The published summary alone cannot verify individual calls or verdicts. Raw transcripts, identifiers, credentials, ratings and annotation materials are excluded.
+
+## Development cost
+
+The local ledger records a reservation and settlement under the same request ID. Taking the last entry for each ID gives 230 Haiku calls ($0.1521142) and 20 Sonnet calls ($0.304388), totaling $0.4565022. These are the recorded estimates for development, including simulation and scoring. The provider invoice has not been reconciled. The separate catalog experiment has a different workload.
