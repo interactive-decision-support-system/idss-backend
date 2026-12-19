@@ -1,0 +1,141 @@
+{
+  "shopping": {
+    "claude-haiku-5-5": {
+      "store": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 0,
+        "covered": 7,
+        "violations": 0,
+        "violations_105": 0,
+        "empty": 1
+      },
+      "history": {
+        "attempts": 8,
+        "over_two": 0,
+        "covered": 7,
+        "violations": 0,
+        "violations_105": 0,
+        "empty": 1
+      },
+      "reset": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 8,
+        "covered": 7,
+        "violations": 5,
+        "violations_105": 5,
+        "empty": 1
+      },
+      "drop": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 7,
+        "covered": 7,
+        "violations": 4,
+        "violations_105": 3,
+        "empty": 1
+      },
+      "stale": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 8,
+        "covered": 7,
+        "violations": 2,
+        "violations_105": 2,
+        "empty": 1
+      },
+      "insert": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 8,
+        "covered": 7,
+        "violations": 0,
+        "violations_105": 0,
+        "empty": 1
+      },
+      "sham": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 0,
+        "covered": 7,
+        "violations": 0,
+        "violations_105": 0,
+        "empty": 1
+      }
+    },
+    "gemini-2.5-flash-lite": {
+      "store": {
+        "attempts": 8,
+        "over_two": 1,
+        "state_changed": 0,
+        "covered": 8,
+        "violations": 1,
+        "violations_105": 0
+      },
+      "history": {
+        "attempts": 8,
+        "over_two": 2,
+        "covered": 8,
+        "violations": 2,
+        "violations_105": 1
+      },
+      "reset": {
+        "attempts": 8,
+        "over_two": 3,
+        "state_changed": 7,
+        "covered": 7,
+        "violations": 3,
+        "violations_105": 3,
+        "empty": 1
+      },
+      "drop": {
+        "attempts": 8,
+        "over_two": 3,
+        "state_changed": 7,
+        "covered": 7,
+        "violations": 3,
+        "violations_105": 2,
+        "empty": 1
+      },
+      "stale": {
+        "attempts": 8,
+        "over_two": 2,
+        "state_changed": 7,
+        "covered": 8,
+        "violations": 3,
+        "violations_105": 2
+      },
+      "insert": {
+        "attempts": 8,
+        "over_two": 0,
+        "state_changed": 8,
+        "covered": 5,
+        "violations": 0,
+        "violations_105": 0,
+        "empty": 3
+      },
+      "sham": {
+        "attempts": 8,
+        "over_two": 1,
+        "state_changed": 0,
+        "covered": 8,
+        "violations": 1,
+        "violations_105": 0
+      }
+    }
+  },
+  "retail": {
+    "claude-haiku-5-5": {
+      "attempts": 40,
+      "scored": 40,
+      "reward_sum": 28.0
+    },
+    "gemini-2.5-flash-lite": {
+      "attempts": 40,
+      "ValueError": 19,
+      "scored": 21,
+      "reward_sum": 5.0
+    }
+  }
+}
