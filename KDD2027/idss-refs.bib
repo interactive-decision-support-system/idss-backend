@@ -1,0 +1,497 @@
+%% IDSS Bibliography — last audited 2026-04-05
+%%
+%% AUDIT NOTES:
+%%   - All keys used in newacmecsyspaper.tex are defined here.
+%%   - Liu2023GEval: authors corrected (original bib had wrong names).
+%%   - ACPOpenAI2025: title corrected to "Agentic Commerce Protocol" (was "Agent Commerce Protocol").
+%%   - UCPGoogle2026: author corrected to {Google} (was {Google DeepMind}); URL updated.
+%%   - Tran2026EntropyGuided: VERIFIED — arXiv:2603.11399 (Tran, Li, Clay, Golrezaei, Beygi, Saberi).
+
+%% ==========================================================================
+%% EVALUATION
+%% ==========================================================================
+
+%% FIXED authors: original bib had "Yiwei Liu, Yang Ning, Fei Liu" — wrong.
+%% Correct: Yang Liu, Dan Iter, Yichong Xu, Shuohang Wang, Ruochen Xu, Chenguang Zhu.
+%% Published EMNLP 2023, pages 2511–2522.
+@misc{Chen2021Codex,
+  author       = {Mark Chen and Jerry Tworek and Heewoo Jun and Qiming Yuan and
+                  Henrique Ponde de Oliveira Pinto and Jared Kaplan and Harrison
+                  Edwards and Yuri Burda and Nicholas Joseph and Greg Brockman
+                  and others},
+  title        = {Evaluating Large Language Models Trained on Code},
+  year         = {2021},
+  eprint       = {2107.03374},
+  archivePrefix= {arXiv},
+  primaryClass = {cs.LG},
+  url          = {https://arxiv.org/abs/2107.03374}
+}
+
+@inproceedings{Liu2023GEval,
+  author    = {Yang Liu and Dan Iter and Yichong Xu and Shuohang Wang and
+               Ruochen Xu and Chenguang Zhu},
+  title     = {{G-Eval}: {NLG} Evaluation using {GPT-4} with Better Human Alignment},
+  booktitle = {Proceedings of the 2023 Conference on Empirical Methods in
+               Natural Language Processing},
+  year      = {2023},
+  pages     = {2511--2522},
+  publisher = {ACL},
+  address   = {Singapore},
+  url       = {https://arxiv.org/abs/2303.16634}
+}
+
+%% ==========================================================================
+%% PROTOCOLS (MCP / ACP / UCP)
+%% ==========================================================================
+
+%% Key used in Introduction section: Anthropic2024MCP
+@misc{Anthropic2024MCP,
+  author       = {{Anthropic}},
+  title        = {Model Context Protocol},
+  year         = {2024},
+  howpublished = {\url{https://www.anthropic.com/news/model-context-protocol}},
+  note         = {Accessed March 2026}
+}
+
+%% Alias entry kept for System Architecture section (uses this key)
+@misc{MCPAnthropic2024,
+  author       = {{Anthropic}},
+  title        = {Model Context Protocol},
+  year         = {2024},
+  howpublished = {\url{https://www.anthropic.com/news/model-context-protocol}},
+  note         = {Accessed March 2026}
+}
+
+%% FIXED title: was "Agent Commerce Protocol" — correct is "Agentic Commerce Protocol".
+%% Announced September 2025, jointly governed by OpenAI and Stripe.
+%% Key used in Introduction: OpenAI2025ACP
+@misc{OpenAI2025ACP,
+  author       = {{OpenAI}},
+  title        = {Agentic Commerce Protocol ({ACP})},
+  year         = {2025},
+  howpublished = {\url{https://openai.com/index/buy-it-in-chatgpt/}},
+  note         = {Released September 2025; Accessed March 2026}
+}
+
+%% FIXED author: was {Google DeepMind} — UCP is a Google (not DeepMind) product.
+%% FIXED URL: corrected to official Google developer docs.
+@misc{Google2026UCP,
+  author       = {{Google}},
+  title        = {Universal Commerce Protocol ({UCP})},
+  year         = {2026},
+  howpublished = {\url{https://developers.google.com/merchant/ucp}},
+  note         = {Released January 2026; Accessed March 2026}
+}
+
+%% ==========================================================================
+%% CONVERSATIONAL RECOMMENDER SYSTEMS — CLASSIC / FOUNDATIONAL
+%% ==========================================================================
+
+@inproceedings{Christakopoulou2016,
+  author    = {Konstantina Christakopoulou and Filip Radlinski and Katja Hofmann},
+  title     = {Towards Conversational Recommender Systems},
+  booktitle = {Proceedings of the 22nd {ACM} {SIGKDD} International Conference on
+               Knowledge Discovery and Data Mining},
+  year      = {2016},
+  pages     = {815--824},
+  publisher = {ACM},
+  address   = {San Francisco, California, USA},
+  doi       = {10.1145/2939672.2939746}
+}
+
+@inproceedings{Sun2018,
+  author    = {Yueming Sun and Yi Zhang},
+  title     = {Conversational Recommender System},
+  booktitle = {Proceedings of the 41st International {ACM} {SIGIR} Conference on
+               Research and Development in Information Retrieval},
+  year      = {2018},
+  pages     = {235--244},
+  publisher = {ACM},
+  address   = {Ann Arbor, Michigan, USA},
+  doi       = {10.1145/3209978.3210002}
+}
+
+%% Survey — highly recommended addition to Related Work
+@article{Jannach2021Survey,
+  author    = {Dietmar Jannach and Ahtsham Manzoor and Wanling Cai and Li Chen},
+  title     = {A Survey on Conversational Recommender Systems},
+  journal   = {{ACM} Computing Surveys},
+  volume    = {54},
+  number    = {5},
+  year      = {2021},
+  pages     = {1--36},
+  doi       = {10.1145/3453154}
+}
+
+%% ==========================================================================
+%% CONVERSATIONAL RECOMMENDER SYSTEMS — LLM-BASED (2023–2024)
+%% ==========================================================================
+
+%% Friedman2023 — "Leveraging Large Language Models in Conversational Recommender Systems"
+%% Luke Friedman et al. (Google/YouTube), arXiv 2305.07961, 2023.
+@misc{Friedman2023,
+  author        = {Luke Friedman and Sameer Ahuja and David Allen and Zhenning Tan and
+                   Hakim Sidahmed and Changbo Long and Jun Xie and Gabriel Schubiner and
+                   Ajay Patel and Harsh Lara and Brian Chu and Zexi Chen and Manoj Tiwari},
+  title         = {Leveraging Large Language Models in Conversational Recommender Systems},
+  year          = {2023},
+  eprint        = {2305.07961},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.IR},
+  url           = {https://arxiv.org/abs/2305.07961}
+}
+
+%% Feng2023LLMCRS — "A Large Language Model Enhanced Conversational Recommender System"
+%% Yue Feng et al. (Kuaishou), arXiv 2308.06212, 2023. Proposes LLMCRS with sub-task management.
+@misc{Feng2023LLMCRS,
+  author        = {Yue Feng and Shuchang Liu and Zhenghai Xue and Qingpeng Cai and
+                   Lantao Hu and Peng Jiang and Kun Gai and Fei Sun},
+  title         = {A Large Language Model Enhanced Conversational Recommender System},
+  year          = {2023},
+  eprint        = {2308.06212},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.IR},
+  url           = {https://arxiv.org/abs/2308.06212}
+}
+
+%% Liu2023CRSLLM — "Conversational Recommender System and Large Language Model Are Made
+%% for Each Other in E-commerce Pre-sales Dialogue"
+%% Yuanxing Liu et al. (Alibaba / Harbin Institute of Technology), EMNLP 2023 Findings.
+@inproceedings{Liu2023CRSLLM,
+  author    = {Yuanxing Liu and Weinan Zhang and Yifan Chen and Yuchi Zhang and
+               Haopeng Bai and Fan Feng and Hengbin Cui and Yongbin Li and Wanxiang Che},
+  title     = {Conversational Recommender System and Large Language Model Are
+               Made for Each Other in E-Commerce Pre-Sales Dialogue},
+  booktitle = {Findings of the Association for Computational Linguistics: {EMNLP} 2023},
+  year      = {2023},
+  pages     = {9587--9605},
+  publisher = {ACL},
+  address   = {Singapore},
+  url       = {https://arxiv.org/abs/2310.14626}
+}
+
+%% Kostric2024ClarifyCRS — "Generating Usage-related Questions for Preference Elicitation in CRS"
+%% Kostric, Balog, Radlinski. ACM TORS Vol.2 Issue 2, April 2024. doi:10.1145/3629981
+@article{Kostric2024ClarifyCRS,
+  author  = {Kostric, Ivica and Balog, Krisztian and Radlinski, Filip},
+  title   = {Generating Usage-related Questions for Preference Elicitation in Conversational Recommender Systems},
+  journal = {{ACM} Transactions on Recommender Systems},
+  volume  = {2},
+  number  = {2},
+  articleno = {12},
+  pages   = {1--24},
+  year    = {2024},
+  doi     = {10.1145/3629981}
+}
+
+%% Yang2024ReFICR — "Unleashing the Retrieval Potential of LLMs in CRS"
+%% Ting Yang and Li Chen, RecSys 2024 (Bari, Italy). doi: 10.1145/3640457.3688146
+@inproceedings{Yang2024ReFICR,
+  author    = {Ting Yang and Li Chen},
+  title     = {Unleashing the Retrieval Potential of Large Language Models in
+               Conversational Recommender Systems},
+  booktitle = {Proceedings of the 18th {ACM} Conference on Recommender Systems},
+  year      = {2024},
+  pages     = {43--52},
+  publisher = {ACM},
+  address   = {Bari, Italy},
+  doi       = {10.1145/3640457.3688146}
+}
+
+%% Xi2024MemoCRS — "MemoCRS: Memory-enhanced Sequential Conversational Recommender Systems"
+%% Yunjia Xi et al., CIKM 2024. doi: 10.1145/3627673.3679599
+@inproceedings{Xi2024MemoCRS,
+  author    = {Yunjia Xi and others},
+  title     = {{MemoCRS}: Memory-Enhanced Sequential Conversational Recommender
+               Systems with Large Language Models},
+  booktitle = {Proceedings of the 33rd {ACM} International Conference on
+               Information and Knowledge Management},
+  year      = {2024},
+  publisher = {ACM},
+  address   = {Boise, Idaho, USA},
+  numpages  = {10},
+  doi       = {10.1145/3627673.3679599},
+  url       = {https://arxiv.org/abs/2407.04960}
+}
+
+%% Yang2024BehaviorAlignment — "Behavior Alignment: A New Perspective of Evaluating LLM-based CRS"
+%% Dayu Yang, Fumian Chen, Hui Fang, SIGIR 2024.
+@inproceedings{Yang2024BehaviorAlignment,
+  author    = {Dayu Yang and Fumian Chen and Hui Fang},
+  title     = {Behavior Alignment: A New Perspective of Evaluating {LLM}-based
+               Conversational Recommendation Systems},
+  booktitle = {Proceedings of the 47th International {ACM} {SIGIR} Conference on
+               Research and Development in Information Retrieval},
+  year      = {2024},
+  pages     = {2286--2290},
+  publisher = {ACM},
+  address   = {Washington, DC, USA},
+  doi       = {10.1145/3626772.3657924},
+  url       = {https://arxiv.org/abs/2404.11773}
+}
+
+%% ==========================================================================
+%% KNOWLEDGE GRAPH METHODS FOR RECOMMENDATION
+%% ==========================================================================
+
+%% Zhang2016CKE — Collaborative Knowledge Base Embedding for Recommender Systems
+%% Fuzheng Zhang et al., KDD 2016. doi: 10.1145/2939672.2939673
+@inproceedings{Zhang2016CKE,
+  author    = {Fuzheng Zhang and Nicholas Jing Yuan and Defu Lian and
+               Xing Xie and Wei-Ying Ma},
+  title     = {Collaborative Knowledge Base Embedding for Recommender Systems},
+  booktitle = {Proceedings of the 22nd {ACM} {SIGKDD} International Conference on
+               Knowledge Discovery and Data Mining},
+  year      = {2016},
+  pages     = {353--362},
+  publisher = {ACM},
+  address   = {San Francisco, California, USA},
+  doi       = {10.1145/2939672.2939673}
+}
+
+%% Alias kept for backward compatibility
+@inproceedings{Zhang2016CollaborativeKnowledge,
+  author    = {Fuzheng Zhang and Nicholas Jing Yuan and Defu Lian and
+               Xing Xie and Wei-Ying Ma},
+  title     = {Collaborative Knowledge Base Embedding for Recommender Systems},
+  booktitle = {Proceedings of the 22nd {ACM} {SIGKDD} International Conference on
+               Knowledge Discovery and Data Mining},
+  year      = {2016},
+  pages     = {353--362},
+  publisher = {ACM},
+  address   = {San Francisco, California, USA},
+  doi       = {10.1145/2939672.2939673}
+}
+
+%% Wang2019KGCN — Knowledge Graph Convolutional Networks for Recommender Systems
+%% Hongwei Wang et al., WWW 2019. doi: 10.1145/3308558.3313417
+@inproceedings{Wang2019KGCN,
+  author    = {Hongwei Wang and Miao Zhao and Xing Xie and Wenjie Li and Minyi Guo},
+  title     = {Knowledge Graph Convolutional Networks for Recommender Systems},
+  booktitle = {Proceedings of The Web Conference 2019},
+  year      = {2019},
+  pages     = {3307--3313},
+  publisher = {ACM},
+  address   = {San Francisco, California, USA},
+  doi       = {10.1145/3308558.3313417}
+}
+
+%% Alias entry kept (old key was misleadingly named Cao2019KGNN — first author is Wang)
+@inproceedings{Cao2019KGNN,
+  author    = {Hongwei Wang and Miao Zhao and Xing Xie and Wenjie Li and Minyi Guo},
+  title     = {Knowledge Graph Convolutional Networks for Recommender Systems},
+  booktitle = {Proceedings of The Web Conference 2019},
+  year      = {2019},
+  pages     = {3307--3313},
+  publisher = {ACM},
+  address   = {San Francisco, California, USA},
+  doi       = {10.1145/3308558.3313417}
+}
+
+@inproceedings{Wang2019KGAT,
+  author    = {Xiang Wang and Xiangnan He and Yixin Cao and Meng Liu and Tat-Seng Chua},
+  title     = {{KGAT}: Knowledge Graph Attention Network for Recommendation},
+  booktitle = {Proceedings of the 25th {ACM} {SIGKDD} International Conference on
+               Knowledge Discovery and Data Mining},
+  year      = {2019},
+  pages     = {950--958},
+  publisher = {ACM},
+  address   = {Anchorage, Alaska, USA},
+  doi       = {10.1145/3292500.3330989}
+}
+
+%% ==========================================================================
+%% LLM AGENTS — WEB / SHOPPING BENCHMARKS
+%% ==========================================================================
+
+%% Zhou2023WebArena — WebArena: A Realistic Web Environment for Building Autonomous Agents
+%% Shuyan Zhou et al., arXiv 2307.13854, 2023. (ICLR 2024)
+@misc{Zhou2023WebArena,
+  author        = {Shuyan Zhou and Frank F. Xu and Hao Zhu and Xuhui Zhou and
+                   Robert Lo and Abishek Sridhar and Xianyi Cheng and Tianyue Ou and
+                   Yonatan Bisk and Daniel Fried and Uri Alon and Graham Neubig},
+  title         = {{WebArena}: A Realistic Web Environment for Building Autonomous Agents},
+  year          = {2023},
+  eprint        = {2307.13854},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2307.13854}
+}
+
+%% Alias kept (old key name)
+@misc{WebArena2023,
+  author        = {Shuyan Zhou and Frank F. Xu and Hao Zhu and Xuhui Zhou and
+                   Robert Lo and Abishek Sridhar and Xianyi Cheng and Tianyue Ou and
+                   Yonatan Bisk and Daniel Fried and Uri Alon and Graham Neubig},
+  title         = {{WebArena}: A Realistic Web Environment for Building Autonomous Agents},
+  year          = {2023},
+  eprint        = {2307.13854},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2307.13854}
+}
+
+%% Liu2023AgentBench — AgentBench: Evaluating LLMs as Agents
+%% Xiao Liu et al., arXiv 2308.03688, 2023. (ICLR 2024)
+@misc{Liu2023AgentBench,
+  author        = {Xiao Liu and Hao Yu and Hanchen Zhang and Yifan Xu and Xuanyu Lei and
+                   Hanyu Lai and Yu Gu and Hangliang Ding and Kaiwen Men and Kejuan Yang and
+                   Shudan Zhang and Xiang Deng and Aohan Zeng and Zhengxiao Du and Chenhui Zhang and
+                   Sheng Shen and Tianjun Zhang and Yu Su and Huan Sun and Minlie Huang and
+                   Yuxiao Dong and Jie Tang},
+  title         = {{AgentBench}: Evaluating {LLMs} as Agents},
+  year          = {2023},
+  eprint        = {2308.03688},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2308.03688}
+}
+
+%% Alias kept (old key name)
+@misc{AgentBench2023,
+  author        = {Xiao Liu and Hao Yu and Hanchen Zhang and Yifan Xu and Xuanyu Lei and
+                   Hanyu Lai and Yu Gu and Hangliang Ding and Kaiwen Men and Kejuan Yang and
+                   Shudan Zhang and Xiang Deng and Aohan Zeng and Zhengxiao Du and Chenhui Zhang and
+                   Sheng Shen and Tianjun Zhang and Yu Su and Huan Sun and Minlie Huang and
+                   Yuxiao Dong and Jie Tang},
+  title         = {{AgentBench}: Evaluating {LLMs} as Agents},
+  year          = {2023},
+  eprint        = {2308.03688},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2308.03688}
+}
+
+%% Wang2025ShoppingBench — ShoppingBench: A Real-World Intent-Grounded Shopping Benchmark
+%% Jiangyuan Wang et al., arXiv 2508.04266, 2025.
+@misc{Wang2025ShoppingBench,
+  author        = {Jiangyuan Wang and others},
+  title         = {{ShoppingBench}: A Real-World Intent-Grounded Shopping Benchmark
+                   for {LLM}-Based Agents},
+  year          = {2025},
+  eprint        = {2508.04266},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.IR},
+  url           = {https://arxiv.org/abs/2508.04266}
+}
+
+%% ==========================================================================
+%% MULTI-TURN AGENT EVALUATION
+%% ==========================================================================
+
+%% Yao2024TauBench — tau-Bench: A Benchmark for Tool-Agent-User Interaction
+%% Shunyu Yao et al. (Sierra Research), arXiv 2406.12045, 2024.
+@misc{Yao2024TauBench,
+  author        = {Shunyu Yao and Noah Shinn and Pedram Razavi and Karthik Narasimhan},
+  title         = {$\tau$-Bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains},
+  year          = {2024},
+  eprint        = {2406.12045},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2406.12045}
+}
+
+%% ==========================================================================
+%% PREFERENCE ELICITATION IN CRS
+%% ==========================================================================
+
+%% Lei2020EAR — Estimation-Action-Reflection (EAR), WSDM 2020
+%% Wenqiang Lei et al. doi: 10.1145/3336191.3371769
+@inproceedings{Lei2020EAR,
+  author    = {Wenqiang Lei and Xiangnan He and Yisong Miao and Qingyun Wu and
+               Richang Hong and Min-Yen Kan and Tat-Seng Chua},
+  title     = {Estimation-Action-Reflection: Towards Deep Interaction Between
+               Conversational and Recommender Systems},
+  booktitle = {Proceedings of the 13th International Conference on Web Search
+               and Data Mining},
+  year      = {2020},
+  pages     = {304--312},
+  publisher = {ACM},
+  address   = {Houston, Texas, USA},
+  doi       = {10.1145/3336191.3371769}
+}
+
+%% Wang2022UniCRS — Towards Unified Conversational Recommender Systems via
+%% Knowledge-Enhanced Prompt Learning. Xiaolei Wang et al., KDD 2022.
+%% doi: 10.1145/3534678.3539382
+@inproceedings{Wang2022UniCRS,
+  author    = {Xiaolei Wang and Kun Zhou and Ji-Rong Wen and Wayne Xin Zhao},
+  title     = {Towards Unified Conversational Recommender Systems via
+               Knowledge-Enhanced Prompt Learning},
+  booktitle = {Proceedings of the 28th {ACM} {SIGKDD} Conference on Knowledge
+               Discovery and Data Mining},
+  year      = {2022},
+  pages     = {1929--1937},
+  publisher = {ACM},
+  address   = {Washington, DC, USA},
+  doi       = {10.1145/3534678.3539382}
+}
+
+%% Older ShoppingBench entry (different paper — Yueqi Song et al.)
+@article{ShoppingBench2024,
+  author  = {Yueqi Song and others},
+  title   = {{ShoppingBench}: Benchmarking {LLM} Agents on Online Shopping Tasks},
+  journal = {arXiv preprint arXiv:2409.07004},
+  year    = {2024},
+  url     = {https://arxiv.org/abs/2409.07004}
+}
+
+%% ==========================================================================
+%% UNUSED ENTRIES (kept for reference, not cited in current .tex)
+%% ==========================================================================
+
+@misc{AgentCommerce2025,
+  author       = {{Andreessen Horowitz}},
+  title        = {The Agentic Commerce Stack},
+  year         = {2025},
+  howpublished = {\url{https://a16z.com/agentic-commerce}},
+  note         = {Accessed March 2026}
+}
+
+@article{He2023LLMConvRS,
+  author  = {Zhankui He and Zhouhang Xie and Rahul Jha and Harald Steck and
+             Dawen Liang and Yesu Feng and Bodhisattwa Prasad Majumder and
+             Nathan Kallus and Julian McAuley},
+  title   = {Large Language Models as Zero-Shot Conversational Recommenders},
+  journal = {arXiv preprint arXiv:2308.10053},
+  year    = {2023},
+  url     = {https://arxiv.org/abs/2308.10053}
+}
+
+%% zou2024knowledge — correct authors confirmed by user (2026-04-21)
+@article{zou2024knowledge,
+  title     = {Knowledge-Enhanced Conversational Recommendation via
+               Transformer-Based Sequential Modeling},
+  author    = {Zou, Jie and Sun, Aixin and Long, Cheng and Kanoulas, Evangelos},
+  journal   = {{ACM} Transactions on Information Systems},
+  volume    = {42},
+  number    = {6},
+  pages     = {1--27},
+  year      = {2024},
+  publisher = {ACM New York, NY, USA},
+  doi       = {10.1145/3677376}
+}
+
+%% Added at camera-ready (Rev. PjmG: novelty vs. LLM-as-judge and memory evaluation); verified on arXiv 2026-10-30
+@inproceedings{Zheng2023Judge,
+  title     = {Judging {LLM}-as-a-Judge with {MT-Bench} and {Chatbot Arena}},
+  author    = {Zheng, Lianmin and Chiang, Wei-Lin and Sheng, Ying and Zhuang, Siyuan and Wu, Zhanghao and Zhuang, Yonghao and Lin, Zi and Li, Zhuohan and Li, Dacheng and Xing, Eric P. and Zhang, Hao and Gonzalez, Joseph E. and Stoica, Ion},
+  booktitle = {Advances in Neural Information Processing Systems (Datasets and Benchmarks Track)},
+  year      = {2023},
+  note      = {arXiv:2306.05685}
+}
+
+@article{Maharana2024LoCoMo,
+  title   = {Evaluating Very Long-Term Conversational Memory of {LLM} Agents},
+  author  = {Maharana, Adyasha and Lee, Dong-Ho and Tulyakov, Sergey and Bansal, Mohit and Barbieri, Francesco and Fang, Yuwei},
+  journal = {arXiv preprint arXiv:2402.17753},
+  year    = {2024}
+}
+
+@inproceedings{Wu2025LongMemEval,
+  title     = {{LongMemEval}: Benchmarking Chat Assistants on Long-Term Interactive Memory},
+  author    = {Wu, Di and Wang, Hongwei and Yu, Wenhao and Zhang, Yuwei and Chang, Kai-Wei and Yu, Dong},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2025},
+  note      = {arXiv:2410.10813}
+}
