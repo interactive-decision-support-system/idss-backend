@@ -1,0 +1,28 @@
+{
+  "scenarios": 10,
+  "judges": {
+    "claude-haiku-5-5": {
+      "pairs": 22,
+      "changed": 0,
+      "recovered_pairs": 0
+    },
+    "claude-sonnet-5-5": {
+      "pairs": 22,
+      "changed": 0,
+      "recovered_pairs": 2
+    }
+  },
+  "tokens": {
+    "claude-haiku-5-5": {
+      "calls": 230,
+      "inputs": 1328522,
+      "outputs": 38524
+    },
+    "claude-sonnet-5-5": {
+      "calls": 20,
+      "inputs": 126144,
+      "outputs": 5210
+    }
+  },
+  "estimated_usd": "0.4565022"
+}
