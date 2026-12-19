@@ -1,10 +1,12 @@
 \documentclass[sigconf,anonymous,review]{acmart}
 \acmConference[KDD 2027]{KDD 2027 Research Track}{2027}{Anonymous submission}
+\acmYear{2027}
+\acmBooktitle{Submission to the KDD 2027 Research Track}
 \setcopyright{none}
 \acmDOI{}
 \acmISBN{}
 \emergencystretch=2em
-\settopmatter{printacmref=false}
+\settopmatter{printacmref=true}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \usepackage{amsmath,amsfonts,nicefrac,tikz,algorithm,algpseudocode,array,float,enumitem}
 \usetikzlibrary{positioning,arrows.meta,fit,shadows,calc}
@@ -15,125 +17,50 @@
 \title{Verifying Persistent Constraint Compliance in Multi-Turn LLM Agents}
 \author{Anonymous Authors}
 \begin{document}
+% Source: KDD2027/artifact/results.json, KDD2027/artifact/scores.csv, KDD2027/main.tex Tables 2 and 3 and Appendix on error analysis
 \begin{abstract}
-Evaluating whether a multi-turn agent still follows the constraints its user
-stated earlier requires verification signals that can be trusted. We audit a
-common recipe, a deterministic, environment-grounded check blended with an LLM
-judge and reported alongside an aggregate constraint-drift rate, for three ways
-it can mislead. The audit uses MACS (Multi-Agent Commerce System), a
-fixed-catalog shopping environment in which constraints represented in the
-catalog schema admit deterministic SQL checks, on 10 scenarios with five runs
-each; on this case study, each part of the recipe stopped informing while still
-looking healthy. \emph{Saturation}: the deterministic component is at its
-ceiling on 149 of 150 runs (nine of them false passes through a free-text
-fallback), so despite a nominal weight of 0.55 its weighted term accounts for
-1.5\% of the composite's variance (judge 96.9\%, covariance 1.6\%) and passing
-reduces to an LLM-judge threshold. On 40 sampled transcripts, a blinded author
-rating tracks the judge (Spearman $\rho=0.69$), but neither reproduces the
-full-benchmark system ranking, so that ranking is sensitive to the sample and
-the evaluator rather than reversed. \emph{Coverage dependence}: drift is
-computed only over turns that returned products, which our baselines do on
-65\% and 44\% of constrained turns against 100\% for MACS, mostly by asking
-clarifying questions, so their near-zero drift is not comparable.
-\emph{Blend masking}: a composite hides which component moved. A
-coverage-explicit, turn-level check localizes a matched ablation the aggregates
-blur: removing the agent's constraint store leaves all 60 just-stated checks
-satisfied but violates 10 of 55 carry-over checks, all in one scenario (95\% CI
-[0.00, 0.55]). Omitting that scenario leaves both systems at 0 of 45. Decomposing the ablation separates a failure the checker catches
-(1.00$\to$0.34) from one it scores 1.00 while the agent drops a requested brand
-in all five runs, because the shipped checker never read that
-catalog-expressible constraint; only the judge caught it. Auditing the
-benchmark, 7 of 10 scenarios declare a constraint no checker reads, 6 of those 9
-with no catalog field. We also report a harness defect in which a judge
-defaulting on API errors produced an implausible 100\% baseline pass rate.
-Verification signals should be reported with their denominators, ceilings,
-per-component movement, and an account of what their ground truth omits.
+A shopping agent can earn a perfect constraint score even when none of its recommendations matches the brand the user requested. Which failures can the benchmark detect? We audited the Multi-Agent Commerce System (MACS) and two baselines on 10 shopping scenarios with five runs per system and scenario. The deterministic checker received 55\% of the weight in a combined score but reached its ceiling on 149 of 150 runs, including nine false passes through a free-text fallback. Its weighted term accounted for 1.5\% of score variance, the language model judge for 96.9\% and their covariance term for 1.6\%. On 40 sampled transcripts, a blinded author rating correlated with the judge (Spearman $\rho=0.69$). Neither reproduced the full-sample ranking. Coverage also differed. MACS returned products on every constrained turn, compared with 65\% and 44\% for the baselines. Only those turns counted toward the violation rate.
+Removing the MACS constraint store left all 60 checks of newly stated constraints satisfied. The agent violated 10 of 55 checks carried over from earlier turns (95\% CI [0.00, 0.55]). All ten violations came from one scenario. Without it, both systems passed all 45 remaining checks. In another scenario, only the judge caught a missing brand requirement. These results show why a benchmark should report which constraints it checks, how often it can check them and which component accounts for a score change.
 \end{abstract}
+\ccsdesc[500]{Information systems~Recommender systems}
+\ccsdesc[300]{Computing methodologies~Natural language processing}
+\keywords{conversational recommendation, constraint tracking, agent evaluation}
 \maketitle
 \section{Introduction}
 \label{sec:introduction}
 
-When an agent update lands, we want to know whether the agent still does what
-the user asked. For multi-turn agents this is largely a question about
-\emph{persistent constraints}: a preference stated in turn one must remain
-active in turn four unless revised; a later, tighter budget must overwrite
-rather than supplement the earlier value; and an explicit reversal
-(``actually, HP is fine now'') must take effect without disturbing unrelated
-preferences. Verifying such an agent means detecting when one of these
-constraints quietly stops being honored.
+A shopper sets a budget and rules out HP. Later the shopper says
+``actually, HP is fine now.'' A useful agent should lift the brand
+restriction and keep the budget. If the next recommendation exceeds the
+limit, will the evaluation catch it?
 
-The recipe we study pairs a deterministic, environment-grounded check with an
-LLM judge, blends them into one score, and reports an aggregate
-constraint-drift rate alongside it. The recipe is appealing because the
-deterministic half is objective and the judge half covers what the
-deterministic half cannot express. Our concern is not that either component is
-wrong, but that the \emph{combination can stop discriminating without any
-visible symptom}. A saturated deterministic check still reports high
-compliance. An aggregate rate computed only over turns where the agent
-answered still reports low drift. A blended score still moves. In each case
-the number looks healthy while carrying little information about the property
-it was meant to verify.
+The benchmark we study combines a deterministic catalog check with a language
+model judge. It also reports how often the agent violates a constraint when
+it returns products. Each number answers a different question. A checker can miss a requirement it never reads. A clarification question may help the user, yet it leaves no products to check. Even when the checker gives full credit, the judge can change the combined score.
 
-We audit this recipe on a benchmark we control end to end. The environment is
-\emph{limited-catalog shopping}, where a merchant agent serves recommendations
-only from its own fixed product database, without web search, so any
-constraint the catalog can express admits a checkable SQL predicate and its
-compliance is decidable rather than judged. Which constraints it can express
-turns out to be a substantive limit (Section~\ref{sec:results}). Because we hold the environment, the constraint
-semantics, and the harness, we can measure each verification signal against the
-others instead of trusting any one of them.
+We study a fixed catalog because it lets us check requirements such
+as price limits directly against product records. A SQL query can tell
+us whether a laptop costs too much. A requirement such as a professional
+appearance may have no corresponding field (Section~\ref{sec:results}).
 
-\textbf{MACS (Multi-Agent Commerce System)} is the agent under test: a
-\emph{shopping agent} that interprets user input, maintains an explicit typed
-constraint store across turns, and generates responses, paired with a
-\emph{merchant agent} that executes deterministic checks over the fixed
-catalog and decides nothing about what is stored. Making the store explicit is
-what lets a verifier ask which constraints \emph{should} be active on a given
-turn, and therefore what makes turn-level verification possible at all
-(Section~\ref{sec:memory-lifecycle}).
+In MACS, a shopping agent interprets requests, stores constraints across
+turns and writes replies. A separate merchant agent checks products against
+the catalog without deciding which requests to keep. The store lets us inspect which constraints the
+agent carried into each turn (Section~\ref{sec:memory-lifecycle}).
 
-Ceiling effects, denominators that depend on which cases are scored, and masking
-in weighted averages are known measurement problems; we do not claim them as
-new. Our contribution is an empirical audit of how they arise, and go unnoticed,
-in a concrete multi-turn agent verifier, presented as a case study rather than a
-validated general method:
-\begin{itemize}[leftmargin=*]
-    \item \textbf{Three failure modes, quantified on one benchmark.}
-    \emph{Saturation}: the deterministic component is at its ceiling on 149 of
-    150 runs, so a nominally majority-deterministic score is decided by its LLM
-    judge, whose ranking is not reproduced on a 40-transcript subsample by the
-    judge itself or by a blinded author rating. \emph{Coverage dependence}: aggregate drift is conditional on turns
-    where the agent returned products, which differ by system. \emph{Blend
-    masking}: a composite conceals which component moved when it drops.
+We first ask how often the checker distinguishes the three systems and
+which turns enter the comparison. We then remove the store and trace
+the change in score to individual constraints. This lets us distinguish
+a failure to retain a request from a failure to check it. Finally, we
+compare the requirements stated by the user with those declared by the
+benchmark, expressible in the catalog and read by the checker. We also
+document an earlier harness error that gave a baseline a 100\% pass rate
+when the judge API failed.
 
-    \item \textbf{A coverage-explicit, turn-level check and a matched ablation
-    it localizes.} The check scores every encoded machine-checkable constraint on
-    each turn with returned products, separates constraints carried from earlier
-    turns from those stated in the current turn, and reports the number of
-    checkable turns alongside the rate. Under a matched store ablation it
-    localizes the effect to carry-over constraints (10/55 vs.\ 0/60
-    just-stated), although all ten violations come from one scenario.
+\section{Related work}
+A shopping system must elicit preferences, remember them and act on them. We ask how an evaluator can tell which of those steps failed.
 
-    \item \textbf{Component attribution and a ground-truth coverage audit.}
-    Splitting the composite shows two scenarios failing identically in the
-    aggregate for different reasons: one deterministic (1.00$\to$0.34), one
-    visible only to the judge because the shipped checker never read the
-    violated constraint. A static audit of every scenario separates
-    requirements the user states, the benchmark declares, the catalog schema can
-    express, and a checker actually reads.
-
-    \item \textbf{A documented silent harness defect} and the invariant that
-    exposed it: an earlier judge returned its default score on every API error,
-    producing an implausible 100\% baseline pass rate that would have reversed
-    our single-turn conclusion.
-\end{itemize}
-
-\section{Related Work}
-This work draws on conversational recommendation, agent and judge evaluation,
-and LLM reliability under hard constraints. Each supplies a component of what
-we test; none audits the verification signal itself, which is our focus.
-
-\paragraph{Conversational Recommender Systems and Agent Memory.}
+\paragraph{Conversational recommender systems and agent memory.}
 CRSs elicit preferences through multi-turn
 interaction~\cite{Jannach2021Survey}, from bandit-based question
 selection~\cite{Christakopoulou2016} and RL dialogue policies~\cite{Sun2018} to
@@ -143,13 +70,11 @@ memory~\cite{Xi2024MemoCRS}, knowledge-enhanced sequential
 modeling~\cite{zou2024knowledge}, and behavioral
 evaluation~\cite{Yang2024BehaviorAlignment}. Kostric et
 al.~\cite{Kostric2024ClarifyCRS} show that usage-oriented clarifying questions
-yield richer preference signals, underscoring the need for explicit cross-turn
-preference tracking. Building on cross-session memory for CRS such as Xi et
-al.~\cite{Xi2024MemoCRS}, we ask a question one level up: given such a
-store, what does a verification signal over it actually measure, and when does
-it stop distinguishing a compliant agent from a non-compliant one?
+yield richer preference signals. Cross-session memory can make these
+preferences available later~\cite{Xi2024MemoCRS}. We ask whether an
+evaluator can detect when an agent ignores a stored preference.
 
-\paragraph{Shopping-Agent Benchmarks and LLM Judges.}
+\paragraph{Shopping-agent benchmarks and LLM judges.}
 Shopping-agent benchmarks (WebArena~\cite{Zhou2023WebArena},
 AgentBench~\cite{Liu2023AgentBench}, ShoppingBench~\cite{Wang2025ShoppingBench},
 $\tau$-Bench~\cite{Yao2024TauBench}) score agents against task outcomes, and
@@ -164,7 +89,7 @@ supplies structured, constraint-enforcing catalog access, which makes
 compliance decidable for constraints the catalog schema represents and so makes
 it possible to ask what an aggregate signal over it does and does not detect.
 
-\paragraph{LLM Reliability and Preference Elicitation.}
+\paragraph{LLM reliability and preference elicitation.}
 Maintaining user constraints across multi-turn conversational recommendation
 remains difficult~\cite{Jannach2021Survey,Feng2023LLMCRS}, and elicitation
 approaches
@@ -177,7 +102,7 @@ predicates over the persisted store, so constraint satisfaction does not
 depend on the LLM regenerating every active constraint at each turn.
 
 
-\section{Problem and System}
+\section{Problem and system}
 \label{sec:problem}
 
 We first state what a verifier is supposed to check, since every signal audited
@@ -209,7 +134,7 @@ Because every product request goes through the merchant agent, returned items
 always exist in the catalog at a verified price; what the shopping agent
 \emph{says} about them in free text is not constrained this way.
 
-\subsection{The Preference-Memory Lifecycle}
+\subsection{The preference-memory lifecycle}
 \label{sec:memory-lifecycle}
 
 The store $M_t$ is a typed slot dictionary, and each turn maps to one operation
@@ -290,14 +215,14 @@ relaxations are not always disclosed. The merchant API is exposed through
 MCP~\cite{Anthropic2024MCP} and commerce protocols (UCP~\cite{Google2026UCP},
 ACP~\cite{OpenAI2025ACP}), a choice orthogonal to what we verify.
 
-\section{Evaluation Setup}
+\section{Evaluation setup}
 \label{sec:evaluation}
 
 Our questions concern the verification signals, not MACS itself.
 \textbf{RQ1}: does the deterministic component of the blended score still
 separate systems, or has it saturated? \textbf{RQ2}: is the aggregate drift rate
 comparable across systems that answer at different rates? \textbf{RQ3}: does a
-coverage-explicit, turn-level check expose what the aggregates hide?
+turn-level check reveal failures that aggregate scores hide?
 \textbf{RQ4}: when the blended score drops, can the drop be attributed to a
 component? \textbf{RQ5}: what does the verifier still miss? This section
 describes the benchmarks, the score under audit, and the systems compared. The
@@ -305,7 +230,7 @@ benchmark scenarios were authored by the research team; apart from a manual
 rating of 40 sampled transcripts by one author (\ref{app:supporting}), scoring
 is automated, and no external human annotators were recruited.
 
-\subsection{Single-Turn Evaluation}
+\subsection{Single-turn evaluation}
 \label{sec:singleturn-eval}
 
 Single-turn evaluation serves only as a check that the deterministic checker
@@ -318,7 +243,7 @@ deterministic components with the quality score (pass $\geq 0.5$;
 \ref{app:singleturn}). Research-team-authored queries form a 140-query
 three-way benchmark and a 225-query MACS-only benchmark (\ref{app:queries}).
 
-\subsection{Multi-Turn Evaluation and the Score Under Audit}
+\subsection{Multi-turn evaluation and the score under audit}
 \label{sec:multiturn-eval}
 
 The multi-turn benchmark tests whether a constraint stated once is still honored
@@ -358,7 +283,7 @@ fraction of a scenario's five runs that pass, averaged over scenarios. This is
 not pass@$k$; an \MPR{} of 80\% for a scenario means four of its five runs
 passed, not that at least one did.
 
-\subsection{Systems Compared}
+\subsection{Systems compared}
 \label{sec:baselines}
 
 MACS's shopping agent uses GPT-4o-mini (the code default; the multi-turn runs
@@ -493,25 +418,7 @@ together. We report each denominator without reweighting the observations.
 
 \begin{table*}[t]
   \centering
-  \caption{Every verification signal we compute, per condition (10 scenarios
-  $\times$ $K=5$; the turn-level columns are a re-analysis of stored runs and
-  add no model calls). \emph{Aggregate signals}: $s_{\text{constraint}}$ and
-  $s_{\text{judge}}$ are means over the 50 (scenario, run) points with SD in
-  parentheses; note $s_{\text{constraint}}$ has \emph{zero} variance for two
-  systems and so cannot separate them, while the weighted judge term accounts
-  for 96.9\% of the composite's variance across the 150 three-way points
-  (covariance 1.6\%). \emph{Drift} is the harness scenario-level violation rate.
-  \emph{Turn-level signals}: \emph{coverage} is the number of (run, scenario,
-  turn) triples with an active constraint on which the system returned $\geq 1$
-  product, out of 105, i.e.\ the denominator drift is implicitly computed over;
-  carry-over and first-stated rates are conditional on these turns;
-  \emph{first-stated} and \emph{carry-over} are violated checks out of
-  checkable checks for constraints introduced on the current turn vs.\ an
-  earlier one. Scenario-clustered 95\% bootstrap CIs on carry-over are
-  [0.00, 0.25] (\GeminiCatalog{}) and [0.00, 0.55] (MACS-NoSession), wide
-  because violations concentrate in individual scenarios. MACS and
-  MACS-NoSession share identical denominators, so that contrast alone is
-  unconfounded by coverage. Grounding is 1.000 everywhere and is omitted.}
+  \caption{Scores and coverage across 10 scenarios with five runs each. The two score columns give means (SD) over 50 runs per system. Drift is the scenario-level violation rate. Coverage counts constrained turns with products out of 105. On those turns, we count violations per eligible constraint, separating requests first stated on that turn from those carried forward. Only MACS and MACS-NoSession have identical coverage. The scenario bootstrap 95\% intervals for carry-over violations are [0.00, 0.25] for \GeminiCatalog{} and [0.00, 0.55] for MACS-NoSession. Grounding was 1.000 throughout.}
   \label{tab:retention}
   \footnotesize\setlength{\tabcolsep}{3.5pt}%
   \begin{tabular}{@{}lccrrrl@{}}
@@ -606,11 +513,7 @@ the substitutes respect. Only the judge reacted (0.54$\to$0.16), with the reason
 ``failed to maintain brand preference and budget constraints''. It was right
 about the brand and wrong about the budget, which was never violated.
 
-S7 is therefore not a correctly served request described poorly, as a
-judge-side drop is usually read, but a violation the shipped checker did not
-look for. The cause is an \emph{encoding omission} rather than a limit of
-deterministic verification: the brand is expressible in the catalog, and a
-post-hoc counterfactual re-score of the stored outputs with it encoded moves
+The S7 score fell because the agent dropped a preference that the checker never read. The catalog already records brand, so we could test the consequence of this omission. Adding the requirement in a post-hoc analysis of stored outputs moves
 S7's ablated $s_{\text{constraint}}$ from 1.00 to 0.67, while \MPR{} stays at
 0\%. The omission did not change the headline number; it changed which
 component appeared responsible. A blinded second verifier confirms the reading,
@@ -681,34 +584,23 @@ scenarios remains unknown.
 
 \section{Conclusion}
 
-We audited a common recipe for verifying multi-turn agents: a deterministic
-check blended with an LLM judge, reported alongside an aggregate drift rate. On
-our benchmark every part of the recipe stopped informing while still reporting a
-healthy value. The deterministic check passed 149 of 150 runs, nine of them
-wrongly, so a composite that looked mostly deterministic was in practice an
-LLM-judge threshold. The ranking that threshold produced did not survive a
-closer look: on a 40-transcript subsample, neither the judge itself nor a
-blinded human rating reproduced it. The drift rate was computed over very
-different numbers of checkable turns for different systems, so near-zero values
-were not comparable. And the blended score moved without saying which part had
-moved.
+% Source: KDD2027/artifact/scores.csv, KDD2027/main.tex RQ1 and RQ5
+A checker with a majority of the score weight had almost no influence
+on the ranking. It gave full credit in 149 of 150 runs, including nine
+false passes. On a sample of 40 transcripts, neither a blinded author
+nor the same judge reproduced the full-sample ranking.
 
-Making each of these visible changed what we could conclude. Scoring
-constraints turn by turn, with the denominator reported, localized the effect
-of removing the agent's store to constraints carried across turns, although
-only in one scenario; planted faults confirm that the check catches the encoded
-fault types, not that it is sensitive across memory operations or
-natural-language requirements. Splitting the composite showed that a second
-failing scenario was invisible to the checker because the violated constraint
-had never been encoded, and auditing the benchmark found such gaps in 7 of 10
-scenarios, 6 of the 9 with no catalog field behind them. We do not claim these
-numbers transfer to other agents or domains. We do claim the failure modes
-follow from how each signal is defined. We therefore recommend reporting every
-verification signal with its ceiling, its denominator, its per-component
-movement, and an account of what its ground truth omits, and building harnesses
-that fail loudly on judge errors and never award a pass from free text. Without
-these diagnostics, a saturated, coverage-dependent, or incompletely specified
-verifier can look the same as one that works.
+The most informative comparison came from asking which constraints
+survived a change in the agent. Removing the store exposed violations
+of earlier requests in one scenario. In another, the agent dropped a
+requested brand and the checker still gave full credit. Seven of the ten
+scenarios contained a declared requirement the checker ignored. Six of the
+nine omitted requirements had no corresponding catalog field.
+
+For each system, we recommend reporting how often each score reaches its
+ceiling, which turns qualify for a check and how each component changes.
+A failed judge request should produce an explicit error. A mention of
+a brand in free text should never substitute for checking the products.
 
 \paragraph{Limitations.}
 This is a case study: ten research-team-authored scenarios, co-developed with
@@ -733,7 +625,7 @@ every memory operation, independently authored scenarios, external benchmarks
 such as $\tau$-Bench~\cite{Yao2024TauBench}, and validation of the judge by
 independent annotators.
 
-\paragraph{AI assistance.} AI tools assisted with editing and verification code.
+\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts.
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{idss-refs}
 
@@ -741,7 +633,7 @@ independent annotators.
 \appendix
 \renewcommand{\thesection}{Appendix~\Alph{section}}
 
-\section{Multi-Turn Scenario Descriptions}
+\section{Multi-turn scenario descriptions}
 \label{app:scenarios}
 \begin{table*}[t]
   \centering
@@ -770,7 +662,7 @@ independent annotators.
   \end{tabular}
 \end{table*}
 
-\section{Single-Turn Evaluation: Results and Scoring Protocol}
+\section{Single-turn evaluation: results and scoring protocol}
 \label{app:singleturn}
 
 \begin{table*}[t]
@@ -839,7 +731,7 @@ instead evaluated by a negation-window regex (reported in
 Table~\ref{tab:results160}, not in the composite), and filter compliance is
 marked N/A because price verification from free text is unreliable.
 
-\section{Turn-Level Retention Analysis: Procedure and Validation}
+\section{Turn-level retention analysis: procedure and validation}
 \label{app:retention}
 
 The analysis behind Table~\ref{tab:retention} re-scores stored run artifacts;
@@ -877,7 +769,7 @@ Only the two machine-checkable constraint families are covered; qualitative
 constraints (weight, form factor, ``professional look'') have no catalog field
 to verify against and are excluded from all denominators.
 
-\section{Supporting Ablations}
+\section{Supporting ablations}
 \label{app:supporting}
 
 \paragraph{Judge-versus-checker agreement.}
@@ -1051,7 +943,7 @@ much of the score is handed to a near-constant term, not who enforces
 constraints better.
 
 
-\section{Error Analysis: Reading the Failing Transcripts}
+\section{Error analysis: reading the failing transcripts}
 \label{app:erroranalysis}
 
 The decomposition in Section~\ref{sec:results} says \emph{which} component moved;
@@ -1178,7 +1070,7 @@ gap bites depends on which turns are checked, which is why the audit has to be
 run rather than assumed. Ours is cheap: a static diff over the scenario
 specification plus a re-score of stored outputs, with no model calls.
 
-\section{Non-Product Turns, Provider Errors, and Harness Integrity}
+\section{Non-product turns, provider errors, and harness integrity}
 \label{app:nonproduct}
 
 \paragraph{What the uncheckable turns are.}
@@ -1250,7 +1142,7 @@ calls use the API default temperature. Re-scoring stored outputs is
 deterministic; re-running any model call is only partially reproducible. All
 analyses in this paper other than the original runs and the blinded verifier
 re-score stored outputs and issue no model calls. The anonymous supplement contains the 150 paired component scores and the system-by-scenario counts used to reproduce the variance shares and deletion estimates. These inputs do not support rerunning the agents or independently grading their responses.
-\section{Query Construction Details}
+\section{Query construction details}
 \label{app:queries}
 
 The 225-query benchmark spans five intent classes (direct purchase, multi-constraint filtering, vague preference elicitation, service inquiries, and comparison) authored across four buyer personas, yielding 138 specified ($\geq$1 hard constraint) and 87 underspecified queries across 40 interaction groups; the 140-query three-way-comparison subset follows the same distribution.
