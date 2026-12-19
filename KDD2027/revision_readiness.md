@@ -1,0 +1,9 @@
+# Shopping revision study
+
+Local PostgreSQL contained 21,646 products at the December 18 check. Joining products, prices and inventory by product ID returned 1,358 laptops, including 1,325 with positive USD prices and stock. These are local feasibility counts. A frozen snapshot and a successful service query are still needed.
+
+The development adapter accepts the private CSV with its sibling SHA256SUMS file. The --revision-dev option in scripts/run_multiturn_geval.py loads D1 through D4 and requires a fresh --save path. Only the user utterances should reach the shopping system. Keep the constraint fields with the evaluator. The adapter rejects reserved rows when called directly. Keep inputs, API keys and traces outside the repository.
+
+Before live evaluation, start the service against an isolated catalog snapshot. The app startup can create tables. Confirm /health and a development /chat request, check the session reset and record the catalog hash. Confirm that all variants receive the same eligible catalog and independently initialized sessions. Run the no-session variant separately with --systems idss --no-session. Measure actual model calls per turn, including the catalog calls and extra grading passes. Use a hard spending limit. Preserve raw product lists for independent review.
+
+The historical checker accepts up to 105% of the stated maximum. The new price_flags helper returns strict and historical comparisons separately. Missing or invalid prices need review. The live runner still uses the historical score. Add the strict output and missing-data accounting to a separate analysis of saved structured products before the reserved evaluation. A generic judge or threshold pass cannot substitute for blind constraint adjudication. Freeze parser, repeated-run count and reviewer instructions before the reserved split.

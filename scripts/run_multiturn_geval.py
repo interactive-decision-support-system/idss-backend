@@ -1966,6 +1966,7 @@ def main():
     parser.add_argument("--no-session", action="store_true",
                         help="Ablation: clear IDSS slot dict each turn (conversation history kept). "
                              "Use with --systems idss to run the session-state ablation experiment.")
+    parser.add_argument("--revision-dev", help="Private CSV for D1-D4 only. Use a separate save path.")
     args = parser.parse_args()
 
     valid_systems = {"idss", "gpt", "gemini", "perplexity", "sajjad"}
@@ -1976,6 +1977,11 @@ def main():
             sys.exit(1)
 
     scenarios = list(MULTITURN_SCENARIOS)
+    if args.revision_dev:
+        if args.scenario is not None or not args.save or os.path.exists(args.save):
+            parser.error("Use a new --save file and omit --scenario for the development split")
+        from revision_dev import load_dev
+        scenarios = load_dev(args.revision_dev)
     if args.scenario:
         scenarios = [sc for sc in scenarios if sc["id"] == args.scenario]
 
