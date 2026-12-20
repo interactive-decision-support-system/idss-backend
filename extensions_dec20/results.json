@@ -1,0 +1,29 @@
+{
+  "conversations_missed": 0,
+  "distinct_missed_names": 2,
+  "counts": {
+    "flagged": 25,
+    "brand_only_miss": 3,
+    "checker_disagreement": 0,
+    "reseller_rows": 42
+  },
+  "distinct_names": 179,
+  "systems": {
+    "GPT+Catalog": [
+      40,
+      0
+    ],
+    "Gemini+Catalog": [
+      22,
+      2
+    ],
+    "MACS": [
+      40,
+      5
+    ],
+    "MACS-NoSession": [
+      40,
+      9
+    ]
+  }
+}
