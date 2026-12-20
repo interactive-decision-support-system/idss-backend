@@ -1,0 +1,169 @@
+{
+  "gemini": {
+    "brand": {
+      "no_products": 7,
+      "pass": 8
+    },
+    "budget": {
+      "fail": 1,
+      "no_products": 40,
+      "pass": 44
+    },
+    "budget_105": {
+      "fail": 1,
+      "no_products": 40,
+      "pass": 44
+    },
+    "dedicated_gpu": {
+      "no_products": 9,
+      "unknown": 1
+    },
+    "exclude": {
+      "no_products": 21,
+      "pass": 9
+    },
+    "no_chromebook": {
+      "no_products": 5,
+      "unknown": 10
+    },
+    "os": {
+      "no_products": 5,
+      "unknown": 10
+    },
+    "presence": {
+      "no_products": 5
+    },
+    "ram_gb": {
+      "no_products": 11,
+      "unknown": 9
+    },
+    "screen_in": {
+      "no_products": 9,
+      "unknown": 6
+    },
+    "weight_lb": {
+      "no_products": 9,
+      "unknown": 6
+    }
+  },
+  "gpt": {
+    "brand": {
+      "pass": 15
+    },
+    "budget": {
+      "no_products": 20,
+      "pass": 65
+    },
+    "budget_105": {
+      "no_products": 20,
+      "pass": 65
+    },
+    "dedicated_gpu": {
+      "no_products": 7,
+      "unknown": 3
+    },
+    "exclude": {
+      "no_products": 17,
+      "pass": 13
+    },
+    "no_chromebook": {
+      "no_products": 6,
+      "unknown": 9
+    },
+    "os": {
+      "no_products": 6,
+      "unknown": 9
+    },
+    "presence": {
+      "no_products": 4,
+      "pass": 1
+    },
+    "ram_gb": {
+      "no_products": 8,
+      "unknown": 12
+    },
+    "screen_in": {
+      "no_products": 8,
+      "unknown": 7
+    },
+    "weight_lb": {
+      "no_products": 8,
+      "unknown": 7
+    }
+  },
+  "idss": {
+    "brand": {
+      "pass": 15
+    },
+    "budget": {
+      "pass": 85
+    },
+    "budget_105": {
+      "pass": 85
+    },
+    "dedicated_gpu": {
+      "unknown": 10
+    },
+    "exclude": {
+      "pass": 30
+    },
+    "no_chromebook": {
+      "unknown": 15
+    },
+    "os": {
+      "unknown": 15
+    },
+    "presence": {
+      "pass": 5
+    },
+    "ram_gb": {
+      "unknown": 20
+    },
+    "screen_in": {
+      "unknown": 15
+    },
+    "weight_lb": {
+      "unknown": 15
+    }
+  },
+  "no_session": {
+    "brand": {
+      "fail": 10,
+      "pass": 5
+    },
+    "budget": {
+      "fail": 5,
+      "pass": 80
+    },
+    "budget_105": {
+      "fail": 5,
+      "pass": 80
+    },
+    "dedicated_gpu": {
+      "unknown": 10
+    },
+    "exclude": {
+      "fail": 5,
+      "pass": 25
+    },
+    "no_chromebook": {
+      "fail": 6,
+      "unknown": 9
+    },
+    "os": {
+      "unknown": 15
+    },
+    "presence": {
+      "pass": 5
+    },
+    "ram_gb": {
+      "unknown": 20
+    },
+    "screen_in": {
+      "unknown": 15
+    },
+    "weight_lb": {
+      "unknown": 15
+    }
+  }
+}

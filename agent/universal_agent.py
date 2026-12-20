@@ -550,6 +550,35 @@ class DomainClassification(BaseModel):
     domain: str = Field(description="One of: vehicles, laptops, books, phones, unknown")
     confidence: float = Field(description="Confidence score 0-1")
 
+# A post-recommendation message that states its own price, or names another product
+# domain, may legitimately start over. Anything else keeps the user's hard constraints.
+_NEW_PRICE_RE = re.compile(
+    r"\$\s*\d|\b\d[\d,]*\s*(?:k|dollars?|usd)\b|\b(?:budget|price|cost|cheaper|pricier|"
+    r"under|below|over|above|at most|up to|max(?:imum)?)\b"
+)
+_OTHER_DOMAIN_RE = re.compile(
+    r"\b(?:cars?|vehicles?|suvs?|trucks?|sedans?|books?|novels?|phones?|smartphones?|"
+    r"tablets?|desktops?|monitors?|headphones?|tvs?)\b"
+)
+
+
+def _new_search_would_drop_hard_constraints(message: str, filters: Dict[str, Any]) -> bool:
+    """True when resetting the session for *message* would discard a budget or brand
+    exclusion that the user never withdrew.
+
+    The LLM router labels use-case follow-ups ("Can you show me models for photo
+    editing?") as new_search, and new_search resets the session, so a stated budget
+    and excluded brands silently disappear. If the session holds such a constraint
+    and the message neither states a new price nor names a different product domain,
+    the caller treats the message as a refinement instead of a fresh search.
+    """
+    filters = filters or {}
+    if not (filters.get("budget") or filters.get("excluded_brands")):
+        return False
+    lower = message.lower()
+    return not (_NEW_PRICE_RE.search(lower) or _OTHER_DOMAIN_RE.search(lower))
+
+
 class RefinementClassification(BaseModel):
     """Structure for post-recommendation refinement classification."""
     intent: str = Field(description="One of: refine_filters, domain_switch, new_search, action, other")
@@ -2402,8 +2431,13 @@ Write the recommendation message."""}
                 }
 
             elif result.intent == "new_search":
-                # Clear all filters and apply new criteria with alias normalisation
-                self.filters = {}
+                # Clear filters and apply new criteria with alias normalisation, but keep a
+                # budget or brand exclusion the user never withdrew (held-out script H2).
+                kept = {}
+                if _new_search_would_drop_hard_constraints(message, self.filters):
+                    kept = {k: self.filters[k] for k in ("budget", "excluded_brands") if self.filters.get(k)}
+                    logger.info(f"new_search keeps unwithdrawn constraints: {sorted(kept)}")
+                self.filters = dict(kept)
                 self.questions_asked = []
                 self.question_count = 0
                 domain_aliases = _SLOT_NAME_ALIASES.get(self.domain or "", {})

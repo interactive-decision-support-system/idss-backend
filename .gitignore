@@ -121,3 +121,12 @@ secrets.yaml
 credentials.json
 
 .claude/
+
+# Local backend latency log and LaTeX build files
+backend_latency_logs.jsonl
+KDD2027/*.aux
+KDD2027/*.bbl
+KDD2027/*.blg
+KDD2027/*.fdb_latexmk
+KDD2027/*.fls
+KDD2027/*.out

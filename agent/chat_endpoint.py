@@ -1337,6 +1337,9 @@ def _explain_best_value(product: dict, domain: str, all_products: Optional[list]
     return f"**{name}** is the best value pick:\n\n{bullets_md}{cons_md}"
 
 
+from agent.universal_agent import _new_search_would_drop_hard_constraints  # noqa: E402
+
+
 def _message_references_shown_recommendation_set(message: str) -> bool:
     """Return True when the message contains anaphoric references to the currently
     shown recommendation set ("these", "those", "compare them", "the second").
@@ -1618,6 +1621,18 @@ async def _handle_post_recommendation(
             {"session_id": session_id, "msg_preview": clean_message[:80]},
         )
         intent = "targeted_qa"
+
+    # Carry-over veto: never let a misrouted follow-up wipe a budget or brand
+    # exclusion the user did not withdraw (held-out script H2, 2026-12-19).
+    if intent == "new_search" and _new_search_would_drop_hard_constraints(
+        clean_message, getattr(session, "agent_filters", None) or {}
+    ):
+        logger.info(
+            "carryover_veto",
+            "new_search downgraded to refine — message keeps stated budget/brand constraints",
+            {"session_id": session_id, "msg_preview": clean_message[:80]},
+        )
+        intent = "refine"
 
     # -----------------------------------------------------------------------
     # New-search intent: user sent a completely fresh product query unrelated
