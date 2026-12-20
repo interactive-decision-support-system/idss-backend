@@ -1,0 +1,94 @@
+{
+  "source": "geval_multiturn_passatk5_20260421_3way_clean.json",
+  "constrained_turns_per_system": 105,
+  "common_turns": 44,
+  "systems": {
+    "MACS": {
+      "turns_with_products": 105,
+      "all_product_turns": {
+        "first_stated_applicable": 60,
+        "first_stated_violations": 0,
+        "turns": 105,
+        "turns_with_violation": 0,
+        "carryover_applicable": 55,
+        "carryover_violations": 0
+      },
+      "common_turns": {
+        "first_stated_applicable": 34,
+        "first_stated_violations": 0,
+        "turns": 44,
+        "turns_with_violation": 0,
+        "carryover_applicable": 18,
+        "carryover_violations": 0
+      },
+      "common_turn_violation_rate_ci95": [
+        0.0,
+        0.0
+      ],
+      "full_denominator": {
+        "compliant": 105
+      }
+    },
+    "GPT+Catalog": {
+      "turns_with_products": 68,
+      "all_product_turns": {
+        "first_stated_applicable": 42,
+        "first_stated_violations": 0,
+        "turns": 68,
+        "turns_with_violation": 0,
+        "carryover_applicable": 36,
+        "carryover_violations": 0
+      },
+      "common_turns": {
+        "first_stated_applicable": 34,
+        "first_stated_violations": 0,
+        "turns": 44,
+        "turns_with_violation": 0,
+        "carryover_applicable": 18,
+        "carryover_violations": 0
+      },
+      "common_turn_violation_rate_ci95": [
+        0.0,
+        0.0
+      ],
+      "full_denominator": {
+        "compliant": 68,
+        "CLARIFY": 23,
+        "NO_MATCH": 6,
+        "INFO": 8
+      }
+    },
+    "Gemini+Catalog": {
+      "turns_with_products": 46,
+      "all_product_turns": {
+        "first_stated_applicable": 34,
+        "first_stated_violations": 0,
+        "turns": 46,
+        "turns_with_violation": 1,
+        "carryover_applicable": 20,
+        "carryover_violations": 1
+      },
+      "common_turns": {
+        "first_stated_applicable": 34,
+        "first_stated_violations": 0,
+        "turns": 44,
+        "turns_with_violation": 1,
+        "carryover_applicable": 18,
+        "carryover_violations": 1
+      },
+      "common_turn_violation_rate_ci95": [
+        0.0,
+        0.065
+      ],
+      "full_denominator": {
+        "compliant": 45,
+        "NO_MATCH": 8,
+        "CLARIFY": 37,
+        "INFO": 9,
+        "PROSE_RECS": 1,
+        "API_ERROR": 4,
+        "violation": 1
+      }
+    }
+  }
+}

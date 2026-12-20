@@ -1,0 +1,54 @@
+{
+ "claude-haiku-5-5": {
+  "0": {
+   "attempts": 40,
+   "scored": 40,
+   "successes": 28.0,
+   "unscored": 0
+  },
+  "1": {
+   "attempts": 40,
+   "scored": 40,
+   "successes": 32.0,
+   "unscored": 0
+  },
+  "2": {
+   "attempts": 40,
+   "scored": 40,
+   "successes": 31.0,
+   "unscored": 0
+  },
+  "pooled": {
+   "attempts": 120,
+   "scored": 120,
+   "successes": 91.0,
+   "unscored": 0
+  }
+ },
+ "gemini-2.5-flash-lite": {
+  "0": {
+   "attempts": 40,
+   "scored": 21,
+   "successes": 5.0,
+   "unscored": 19
+  },
+  "1": {
+   "attempts": 40,
+   "scored": 15,
+   "successes": 5.0,
+   "unscored": 25
+  },
+  "2": {
+   "attempts": 40,
+   "scored": 17,
+   "successes": 6.0,
+   "unscored": 23
+  },
+  "pooled": {
+   "attempts": 120,
+   "scored": 53,
+   "successes": 16.0,
+   "unscored": 67
+  }
+ }
+}

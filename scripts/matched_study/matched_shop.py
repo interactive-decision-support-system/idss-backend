@@ -106,8 +106,13 @@ if __name__ == "__main__":
     ):
         raise ValueError("checksum")
     split = sys.argv[2]
+    # Optional third argument: comma-separated repeat indices (default "0" = the original run).
+    # A repeat index changes the catalog shuffle and branch order through the run key.
+    reps = [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else "0").split(",")]
     rows = [r for r in csv.DictReader(path.open()) if r["split"] == split]
     assert len(rows) == (4 if split == "dev" else 8)
     with ThreadPoolExecutor(5) as pool:
-        for result in pool.map(run, [(r, m, 0) for r in rows for m in (A, G)]):
+        for result in pool.map(
+            run, [(r, m, rep) for rep in reps for r in rows for m in (A, G)]
+        ):
             print(json.dumps(result), flush=True)

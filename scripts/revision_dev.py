@@ -43,3 +43,28 @@ def price_flags(price, limit):
     if not p.is_finite() or not b.is_finite() or min(p,b)<=0:
         return None
     return p>b, p>b*Decimal('1.05')
+
+
+def load_heldout(path, freeze_file):
+    """Load H1-H8 only after the settings are frozen.
+
+    freeze_file is the pre-specification; it must exist and list this CSV's checksum,
+    so the held-out cases cannot be opened before the run settings are written down.
+    """
+    path, freeze_file = Path(path), Path(freeze_file)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != path.with_name('SHA256SUMS').read_text().split()[0]:
+        raise ValueError('Scenario checksum mismatch')
+    if digest not in freeze_file.read_text():
+        raise ValueError('Freeze file does not record this scenario checksum')
+    with path.open(newline='') as stream:
+        rows = [r for r in csv.DictReader(stream) if r['split'] == 'heldout']
+    if sorted(r['id'] for r in rows) != ['H%d' % i for i in range(1, 9)]:
+        raise ValueError('Expected exactly the eight held-out cases')
+    out = []
+    for r in rows:
+        tmp = dict(r, split='dev', id='D1')   # reuse the dev translation unchanged
+        sc = adapt(tmp)
+        sc.update(id=r['id'], name='Held-out ' + r['id'])
+        out.append(sc)
+    return out

@@ -1,0 +1,436 @@
+{
+ "reps": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "cells": {
+  "claude-haiku-5-5|store": {
+   "per_rep_strict": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7"
+   ],
+   "per_rep_tol5": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7"
+   ],
+   "pooled_strict": [
+    0,
+    35
+   ],
+   "pooled_tol5": [
+    0,
+    35
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "claude-haiku-5-5|history": {
+   "per_rep_strict": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7"
+   ],
+   "per_rep_tol5": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7"
+   ],
+   "pooled_strict": [
+    0,
+    35
+   ],
+   "pooled_tol5": [
+    0,
+    35
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "claude-haiku-5-5|reset": {
+   "per_rep_strict": [
+    "5/7",
+    "6/7",
+    "5/7",
+    "6/7",
+    "4/7"
+   ],
+   "per_rep_tol5": [
+    "5/7",
+    "6/7",
+    "5/7",
+    "6/7",
+    "4/7"
+   ],
+   "pooled_strict": [
+    26,
+    35
+   ],
+   "pooled_tol5": [
+    26,
+    35
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "claude-haiku-5-5|drop": {
+   "per_rep_strict": [
+    "4/7",
+    "5/7",
+    "4/7",
+    "4/7",
+    "4/7"
+   ],
+   "per_rep_tol5": [
+    "3/7",
+    "5/7",
+    "4/7",
+    "4/7",
+    "4/7"
+   ],
+   "pooled_strict": [
+    21,
+    35
+   ],
+   "pooled_tol5": [
+    20,
+    35
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "claude-haiku-5-5|stale": {
+   "per_rep_strict": [
+    "2/7",
+    "3/7",
+    "2/7",
+    "2/7",
+    "2/7"
+   ],
+   "per_rep_tol5": [
+    "2/7",
+    "3/7",
+    "2/7",
+    "2/7",
+    "2/7"
+   ],
+   "pooled_strict": [
+    11,
+    35
+   ],
+   "pooled_tol5": [
+    11,
+    35
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "claude-haiku-5-5|insert": {
+   "per_rep_strict": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/8",
+    "0/7"
+   ],
+   "per_rep_tol5": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/8",
+    "0/7"
+   ],
+   "pooled_strict": [
+    0,
+    36
+   ],
+   "pooled_tol5": [
+    0,
+    36
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 4,
+   "unknown": 0
+  },
+  "claude-haiku-5-5|sham": {
+   "per_rep_strict": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7"
+   ],
+   "per_rep_tol5": [
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7",
+    "0/7"
+   ],
+   "pooled_strict": [
+    0,
+    35
+   ],
+   "pooled_tol5": [
+    0,
+    35
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|store": {
+   "per_rep_strict": [
+    "1/8",
+    "2/8",
+    "2/8",
+    "1/8",
+    "3/8"
+   ],
+   "per_rep_tol5": [
+    "0/8",
+    "2/8",
+    "2/8",
+    "1/8",
+    "2/8"
+   ],
+   "pooled_strict": [
+    9,
+    40
+   ],
+   "pooled_tol5": [
+    7,
+    40
+   ],
+   "pooled_over_two": [
+    10,
+    40
+   ],
+   "empty": 0,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|history": {
+   "per_rep_strict": [
+    "2/8",
+    "4/7",
+    "4/7",
+    "3/6",
+    "5/8"
+   ],
+   "per_rep_tol5": [
+    "1/8",
+    "3/7",
+    "2/7",
+    "3/6",
+    "3/8"
+   ],
+   "pooled_strict": [
+    18,
+    36
+   ],
+   "pooled_tol5": [
+    12,
+    36
+   ],
+   "pooled_over_two": [
+    13,
+    40
+   ],
+   "empty": 0,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|reset": {
+   "per_rep_strict": [
+    "3/7",
+    "3/7",
+    "2/7",
+    "4/7",
+    "3/7"
+   ],
+   "per_rep_tol5": [
+    "3/7",
+    "2/7",
+    "2/7",
+    "4/7",
+    "3/7"
+   ],
+   "pooled_strict": [
+    15,
+    35
+   ],
+   "pooled_tol5": [
+    14,
+    35
+   ],
+   "pooled_over_two": [
+    10,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|drop": {
+   "per_rep_strict": [
+    "3/7",
+    "3/7",
+    "2/7",
+    "3/7",
+    "3/7"
+   ],
+   "per_rep_tol5": [
+    "2/7",
+    "2/7",
+    "2/7",
+    "3/7",
+    "3/7"
+   ],
+   "pooled_strict": [
+    14,
+    35
+   ],
+   "pooled_tol5": [
+    12,
+    35
+   ],
+   "pooled_over_two": [
+    9,
+    40
+   ],
+   "empty": 5,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|stale": {
+   "per_rep_strict": [
+    "3/8",
+    "3/8",
+    "4/8",
+    "3/8",
+    "5/8"
+   ],
+   "per_rep_tol5": [
+    "2/8",
+    "3/8",
+    "4/8",
+    "3/8",
+    "4/8"
+   ],
+   "pooled_strict": [
+    18,
+    40
+   ],
+   "pooled_tol5": [
+    16,
+    40
+   ],
+   "pooled_over_two": [
+    11,
+    40
+   ],
+   "empty": 0,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|insert": {
+   "per_rep_strict": [
+    "0/5",
+    "0/3",
+    "0/6",
+    "0/6",
+    "0/5"
+   ],
+   "per_rep_tol5": [
+    "0/5",
+    "0/3",
+    "0/6",
+    "0/6",
+    "0/5"
+   ],
+   "pooled_strict": [
+    0,
+    25
+   ],
+   "pooled_tol5": [
+    0,
+    25
+   ],
+   "pooled_over_two": [
+    0,
+    40
+   ],
+   "empty": 15,
+   "unknown": 0
+  },
+  "gemini-2.5-flash-lite|sham": {
+   "per_rep_strict": [
+    "1/8",
+    "2/8",
+    "2/8",
+    "1/8",
+    "3/8"
+   ],
+   "per_rep_tol5": [
+    "0/8",
+    "2/8",
+    "2/8",
+    "1/8",
+    "2/8"
+   ],
+   "pooled_strict": [
+    9,
+    40
+   ],
+   "pooled_tol5": [
+    7,
+    40
+   ],
+   "pooled_over_two": [
+    10,
+    40
+   ],
+   "empty": 0,
+   "unknown": 0
+  }
+ },
+ "errors": {
+  "gemini-2.5-flash-lite|1|history|JSONDecodeError": 1,
+  "gemini-2.5-flash-lite|2|history|JSONDecodeError": 1,
+  "gemini-2.5-flash-lite|3|history|JSONDecodeError": 2
+ }
+}
