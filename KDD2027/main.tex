@@ -608,7 +608,7 @@ scenarios remains unknown.
 % scripts/matched_study/tau_reps_summary.json (summarize_tau_reps.py).
 % JULI: rewrite this paragraph and the next in your own words; numbers are final.
 We ran three checks outside the ten benchmark scenarios
-(Appendices~\ref{app:matched} and~\ref{app:live}). The first two do not use the benchmark harness. In the first, Claude Haiku 5.5 and Gemini 2.5
+(\ref{app:matched} and~\ref{app:live}). The first two do not use the benchmark harness. In the first, Claude Haiku 5.5 and Gemini 2.5
 Flash-Lite each kept a price and brand memory across three turns of eight
 held-out shopping scripts, choosing from the same 18 laptops. Before the last
 turn we replaced the memory: the revised memory, the user's messages alone, an
@@ -664,7 +664,7 @@ data cannot rank the two providers.
 The third check ran \Sys{}, its ablation and both catalog-bound baselines through
 the original harness on the same eight held-out scripts, five runs each, with
 settings frozen on four separate development scripts beforehand
-(Appendix~\ref{app:live}). The scripts had already been used once, in the
+(\ref{app:live}). The scripts had already been used once, in the
 matched study above, but no system was changed in response to it. Here
 \Sys{} did not keep its clean carry-over record. It broke the active request in
 5 of 40 final turns, all in one script, H2, and in every run of it: after the
@@ -676,7 +676,7 @@ and \GeminiCatalog{} 2 of the 22 final turns on which it returned products.
 The carry-over check thus found a second accumulation failure, this time in the
 full system and outside the scenarios it was developed on. Every other result in
 this paper describes \Sys{} before the fix. We fixed the bug only after this
-run (Appendix~\ref{app:live}). The fixed system then broke no request on the
+run (\ref{app:live}). The fixed system then broke no request on the
 same scripts, but those scripts can no longer test it fairly, and we did not
 rerun the ten benchmark scenarios with the fix.
 
@@ -699,7 +699,7 @@ We do not claim these numbers transfer to other agents or domains. We do claim
 the failure modes follow from how each signal is defined.
 
 % Source: robustness_dec19/results.json, mutations and turns
-In a replay of the original outputs with planted faults, the revised checker caught all 30 violations in the state-update test. Yet it could decide only 70 of 115 eligible \Sys{} turns (Appendix~\ref{app:replayrules}). Report which turns a checker can decide alongside the errors it catches.
+In a replay of the original outputs with planted faults, the revised checker caught all 30 violations in the state-update test. Yet it could decide only 70 of 115 eligible \Sys{} turns (\ref{app:replayrules}). Report which turns a checker can decide alongside the errors it catches.
 
 \paragraph{Limitations.}
 This is a case study: ten research-team-authored scenarios, co-developed with
@@ -721,9 +721,9 @@ single-turn runs from after the judge fix only (\ref{app:nonproduct}); this is
 not favorable selection, since the pre-fix numbers were also higher for \Sys{}
 (92.9\% vs.\ 87.1\%). \emph{Broader impact:} a persistent store retains
 user-stated information that may be sensitive, so a deployed system should apply
-data minimization, which we did not implement. RQ6 reports three checks outside the original scenarios (Appendices~\ref{app:matched} and~\ref{app:live}). Independent scenario authors and raters would help establish whether these findings generalize.
+data minimization, which we did not implement. RQ6 reports three checks outside the original scenarios (\ref{app:matched} and~\ref{app:live}). Independent scenario authors and raters would help establish whether these findings generalize.
 
-\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts. Codex also helped design, run and describe the additional retail experiments. Claude Code reran those experiments with additional repetitions and seeds, wrote the scripts that pool them and the leave-one-scenario-out check, and edited this draft. Claude Code also ran the live held-out study in Appendix~\ref{app:live}, measured its cost, traced the H2 failure to its cause, wrote the fix and its tests, and drafted the text reporting them.
+\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts. Codex also helped design, run and describe the additional retail experiments. Claude Code reran those experiments with additional repetitions and seeds, wrote the scripts that pool them and the leave-one-scenario-out check, and edited this draft. Claude Code also ran the live held-out study in \ref{app:live}, measured its cost, traced the H2 failure to its cause, wrote the fix and its tests, and drafted the text reporting them.
 % JULI: if you rewrite the RQ6/Appendix text, add that the authors rewrote it.
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{idss-refs}
@@ -1302,7 +1302,7 @@ that the pipeline worked; no system, prompt, parser or scoring rule changed
 before the held-out run. We then wrote the settings
 down and ran the held-out scripts five times per system, pairing systems by
 script and run. The held-out scripts had been used once before, by the
-matched study in Appendix~\ref{app:matched}. We score each final turn strictly
+matched study in \ref{app:matched}. We score each final turn strictly
 and with the main checker's 5\% tolerance. A turn without structured products
 is reported by response type rather than counted as compliant.
 
