@@ -1967,6 +1967,8 @@ def main():
                         help="Ablation: clear IDSS slot dict each turn (conversation history kept). "
                              "Use with --systems idss to run the session-state ablation experiment.")
     parser.add_argument("--revision-dev", help="Private CSV for D1-D4 only. Use a separate save path.")
+    parser.add_argument("--revision-heldout", help="Private CSV for H1-H8. Requires --freeze-file.")
+    parser.add_argument("--freeze-file", help="Pre-specification that records the scenario checksum.")
     args = parser.parse_args()
 
     valid_systems = {"idss", "gpt", "gemini", "perplexity", "sajjad"}
@@ -1982,6 +1984,11 @@ def main():
             parser.error("Use a new --save file and omit --scenario for the development split")
         from revision_dev import load_dev
         scenarios = load_dev(args.revision_dev)
+    if args.revision_heldout:
+        if args.revision_dev or args.scenario is not None or not args.save or os.path.exists(args.save) or not args.freeze_file:
+            parser.error("Held-out split needs --freeze-file and a new --save file, without --scenario or --revision-dev")
+        from revision_dev import load_heldout
+        scenarios = load_heldout(args.revision_heldout, args.freeze_file)
     if args.scenario:
         scenarios = [sc for sc in scenarios if sc["id"] == args.scenario]
 

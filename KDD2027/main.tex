@@ -12,15 +12,18 @@
 \usetikzlibrary{positioning,arrows.meta,fit,shadows,calc}
 \newcommand{\GPTCatalog}{GPT\allowbreak{}+\allowbreak{}Catalog}
 \newcommand{\GeminiCatalog}{Gemini\allowbreak{}+\allowbreak{}Catalog}
+% System name for the double-blind submission. The public workshop version calls it MACS;
+% change this one line to rename it everywhere (e.g. back to MACS after review).
+\newcommand{\Sys}{\textnormal{CSA}}
 \newcommand{\MPR}{MPR} % macro run pass rate (renamed from "Pass@5" at camera-ready)
 
 \title{Verifying Persistent Constraint Compliance in Multi-Turn LLM Agents}
 \author{Anonymous Authors}
 \begin{document}
-% Source: KDD2027/artifact/results.json, KDD2027/artifact/scores.csv, KDD2027/main.tex Tables 2 and 3 and Appendix on error analysis
+% Source: KDD2027/artifact/results.json, KDD2027/artifact/scores.csv, KDD2027/main.tex Tables 2 and 3 and Appendix on error analysis; held-out sentence: KDD2027/revision_check/live_heldout_results.md (JULI: rewrite)
 \begin{abstract}
-A shopping agent can earn a perfect constraint score even when none of its recommendations matches the brand the user requested. Which failures can the benchmark detect? We audited the Multi-Agent Commerce System (MACS) and two baselines on 10 shopping scenarios with five runs per system and scenario. The deterministic checker received 55\% of the weight in a combined score but reached its ceiling on 149 of 150 runs, including nine false passes through a free-text fallback. Its weighted term accounted for 1.5\% of score variance, the language model judge for 96.9\% and their covariance term for 1.6\%. On 40 sampled transcripts, a blinded author rating correlated with the judge (Spearman $\rho=0.69$). Neither reproduced the full-sample ranking. Coverage also differed. MACS returned products on every constrained turn, compared with 65\% and 44\% for the baselines. Only those turns counted toward the violation rate.
-Removing the MACS constraint store left all 60 checks of newly stated constraints satisfied. The agent violated 10 of 55 checks carried over from earlier turns (95\% CI [0.00, 0.55]). All ten violations came from one scenario. Without it, both systems passed all 45 remaining checks. In another scenario, only the judge caught a missing brand requirement. These results show why a benchmark should report which constraints it checks, how often it can check them and which component accounts for a score change.
+A shopping agent can earn a perfect constraint score even when none of its recommendations matches the brand the user requested. Which failures can the benchmark detect? We audited a constraint-store shopping agent (\Sys{}) and two baselines on 10 shopping scenarios with five runs per system and scenario. The deterministic checker received 55\% of the weight in a combined score but reached its ceiling on 149 of 150 runs, including nine false passes through a free-text fallback. Its weighted term accounted for 1.5\% of score variance, the language model judge for 96.9\% and their covariance term for 1.6\%. On 40 sampled transcripts, a blinded author rating correlated with the judge (Spearman $\rho=0.69$). Neither reproduced the full-sample ranking. Coverage also differed. \Sys{} returned products on every constrained turn, compared with 65\% and 44\% for the baselines. Only those turns counted toward the violation rate.
+Removing the \Sys{} constraint store left all 60 checks of newly stated constraints satisfied. The agent violated 10 of 55 checks carried over from earlier turns (95\% CI [0.00, 0.55]). All ten violations came from one scenario. Without it, both systems passed all 45 remaining checks. On eight held-out scripts run afterwards, the full agent broke the active request in 5 of 40 final turns, all in one script, because an intent router cleared its stored constraints. In another scenario, only the judge caught a missing brand requirement. These results show why a benchmark should report which constraints it checks, how often it can check them and which component accounts for a score change.
 \end{abstract}
 \ccsdesc[500]{Information systems~Recommender systems}
 \ccsdesc[300]{Computing methodologies~Natural language processing}
@@ -43,7 +46,7 @@ as price limits directly against product records. A SQL query can tell
 us whether a laptop costs too much. A requirement such as a professional
 appearance may have no corresponding field (Section~\ref{sec:results}).
 
-In MACS, a shopping agent interprets requests, stores constraints across
+In \Sys{}, a shopping agent interprets requests, stores constraints across
 turns and writes replies. A separate merchant agent checks products against
 the catalog without deciding which requests to keep. The store lets us inspect which constraints the
 agent carried into each turn (Section~\ref{sec:memory-lifecycle}).
@@ -56,6 +59,13 @@ compare the requirements stated by the user with those declared by the
 benchmark, expressible in the catalog and read by the checker. We also
 document an earlier harness error that gave a baseline a 100\% pass rate
 when the judge API failed.
+
+% Restored verbatim from the NeurIPS camera-ready (neurips_submission.tex, Introduction).
+Ceiling effects, denominators that depend on which cases are scored, and masking
+in weighted averages are known measurement problems; we do not claim them as
+new. Our contribution is an empirical audit of how they arise, and go unnoticed,
+in a concrete multi-turn agent verifier, presented as a case study rather than a
+validated general method.
 
 \section{Related work}
 A shopping system must elicit preferences, remember them and act on them. We ask how an evaluator can tell which of those steps failed.
@@ -96,7 +106,7 @@ approaches
 such as EAR~\cite{Lei2020EAR} and UniCRS~\cite{Wang2022UniCRS} narrow item
 sets via clarifying questions while still treating enforcement as an LLM
 inference task rather than a deterministic predicate over stored
-state~\cite{Christakopoulou2016,Sun2018}. MACS decouples these: elicitation
+state~\cite{Christakopoulou2016,Sun2018}. \Sys{} decouples these: elicitation
 and memory update remain LLM tasks, while enforcement is delegated to SQL
 predicates over the persisted store, so constraint satisfaction does not
 depend on the LLM regenerating every active constraint at each turn.
@@ -125,7 +135,7 @@ disturbing unrelated slots, and retrieve exactly what $M_t$ allows.
 
 \paragraph{System.}
 \label{sec:shopping-agent}\label{sec:merchant-agent}
-MACS splits these duties between two agents. The \emph{shopping agent} routes
+\Sys{} splits these duties between two agents. The \emph{shopping agent} routes
 each message to an action (search, refinement, comparison, checkout, FAQ),
 extracts typed slot values (resolving references such as ``something cheaper''
 against the last recommendation), and updates $M_t$. The \emph{merchant agent}
@@ -189,7 +199,7 @@ S8 t2 & ``actually, HP is fine''    & delete/reverse & \texttt{excl}$=\emptyset$
 \bottomrule
 \end{tabular}}
 
-\caption{The preference-memory lifecycle in MACS, and an example state trace
+\caption{The preference-memory lifecycle in \Sys{}, and an example state trace
   drawn from the multi-turn benchmark. Each user turn is mapped to one memory
   operation over the typed store $M_t$; $M_t$ persists across turns and is the
   sole input the merchant agent enforces against. Making $M_t$ explicit is what
@@ -218,13 +228,14 @@ ACP~\cite{OpenAI2025ACP}), a choice orthogonal to what we verify.
 \section{Evaluation setup}
 \label{sec:evaluation}
 
-Our questions concern the verification signals, not MACS itself.
+Our questions concern the verification signals, not \Sys{} itself.
 \textbf{RQ1}: does the deterministic component of the blended score still
 separate systems, or has it saturated? \textbf{RQ2}: is the aggregate drift rate
 comparable across systems that answer at different rates? \textbf{RQ3}: does a
 turn-level check reveal failures that aggregate scores hide?
 \textbf{RQ4}: when the blended score drops, can the drop be attributed to a
-component? \textbf{RQ5}: what does the verifier still miss? This section
+component? \textbf{RQ5}: what does the verifier still miss? \textbf{RQ6}: do
+the carry-over results hold outside the original benchmark? This section
 describes the benchmarks, the score under audit, and the systems compared. The
 benchmark scenarios were authored by the research team; apart from a manual
 rating of 40 sampled transcripts by one author (\ref{app:supporting}), scoring
@@ -241,7 +252,7 @@ ILIKE '\%HP\%'}}), and response quality is scored separately by a
 G-Eval~\cite{Liu2023GEval} judge; the per-query score combines five
 deterministic components with the quality score (pass $\geq 0.5$;
 \ref{app:singleturn}). Research-team-authored queries form a 140-query
-three-way benchmark and a 225-query MACS-only benchmark (\ref{app:queries}).
+three-way benchmark and a 225-query \Sys{}-only benchmark (\ref{app:queries}).
 
 \subsection{Multi-turn evaluation and the score under audit}
 \label{sec:multiturn-eval}
@@ -268,7 +279,7 @@ harness; re-scoring at exactly $1.00\times$ changes no number in this paper
 a condensed transcript on constraint satisfaction (0--4), preference tracking
 (0--3), and response appropriateness (0--3): each assistant reply is truncated
 to its first 400 characters and each turn lists at most four products.
-Truncation affected 84\% of MACS turns and 43--55\% of baseline turns
+Truncation affected 84\% of \Sys{} turns and 43--55\% of baseline turns
 (\ref{app:supporting}). Two properties of the judge matter
 later: it is shown the deterministic verdict before scoring, so it is not
 independent of the checker, and only its total is stored, so its three rubric
@@ -286,23 +297,23 @@ passed, not that at least one did.
 \subsection{Systems compared}
 \label{sec:baselines}
 
-MACS's shopping agent uses GPT-4o-mini (the code default; the multi-turn runs
+\Sys{}'s shopping agent uses GPT-4o-mini (the code default; the multi-turn runs
 set no override). We compare it with two catalog-bound baselines,
 \textbf{\GPTCatalog{}} (GPT-4o-mini) and \textbf{\GeminiCatalog{}}
-(Gemini~2.5~Flash~Lite). Each receives MACS's live catalog in its system prompt
+(Gemini~2.5~Flash~Lite). Each receives \Sys{}'s live catalog in its system prompt
 (top-$K$=8 single-turn, $K$=10 multi-turn; identical five-rule prompt;
 temperature~0.3; 600-token budget), the same queries, and the same judge, but
 has no SQL enforcement and no explicit store, so its cross-turn memory comes only
 from the conversation history. Because model and architecture both differ from
-MACS, this is a system-level contrast rather than a controlled one.
+\Sys{}, this is a system-level contrast rather than a controlled one.
 
-\label{sec:ablations}The controlled comparison is an ablation of MACS itself.
-\textbf{MACS-NoSession} clears the slot dictionary after every turn. Before the
+\label{sec:ablations}The controlled comparison is an ablation of \Sys{} itself.
+\textbf{\Sys{}-NoSession} clears the slot dictionary after every turn. Before the
 first recommendation the agent still sees the conversation history; after it,
 follow-up turns are handled by a refinement call that receives only the current
 message, so the ablation removes both the store and access to earlier turns.
 Model, prompts, catalog, and judge are unchanged, so the comparison with the
-full system (MACS-Full) measures the effect of removing persisted state in this
+full system (\Sys{}-Full) measures the effect of removing persisted state in this
 pipeline, not the store versus conversation-only memory.
 It is run on all ten scenarios at $K{=}5$.
 
@@ -310,7 +321,7 @@ It is run on all ten scenarios at $K{=}5$.
 \label{sec:results}
 
 \paragraph{Prerequisite: the checker detects violations when they occur.}
-On the 140-query single-turn benchmark MACS passes 87.1\% of queries against
+On the 140-query single-turn benchmark \Sys{} passes 87.1\% of queries against
 72.1\% (\GPTCatalog{}) and 68.6\% (\GeminiCatalog{}), with deterministic brand
 compliance 1.000 and filter compliance 0.970. Removing SQL enforcement lowers
 brand compliance on the 19 brand-constrained queries of the 225-query benchmark
@@ -321,7 +332,7 @@ an inert implementation.
 \paragraph{RQ1: How often does the checker distinguish systems?}
 The checker carries 55\% of the weight but varies little across runs (Table~\ref{tab:retention}). Across the 150 three-way (system,
 scenario, run) points, $s_{\text{constraint}}$ equals 1.000 on 149, with
-standard deviation exactly 0 for MACS and \GPTCatalog{}, and a term without
+standard deviation exactly 0 for \Sys{} and \GPTCatalog{}, and a term without
 variance cannot separate systems at any weight. Writing $S=aC+bJ$ with
 $a=0.55$, $b=0.45$, the decomposition
 $\mathrm{Var}(S)=a^2\mathrm{Var}(C)+b^2\mathrm{Var}(J)+2ab\,\mathrm{Cov}(C,J)$
@@ -343,14 +354,14 @@ the saturation reflects a benchmark that never stresses it, which is exactly
 when a signal stops informing while still looking authoritative.
 
 Saturation changes how the task-level results in Table~\ref{tab:multiturn_cat}
-should be read. MACS reaches 100\% \MPR{} on Exclusion Reversal (S8; baselines
+should be read. \Sys{} reaches 100\% \MPR{} on Exclusion Reversal (S8; baselines
 20\% and 0\%) and Constraint Accumulation (S1; 60\% and 40\%), and leads overall
 at 72\% against 56\% and 52\%, while mean scores are within one SD (0.751,
-0.736, 0.717). Because $s_{\text{constraint}}$ is 1.000 for both MACS and
+0.736, 0.717). Because $s_{\text{constraint}}$ is 1.000 for both \Sys{} and
 \GPTCatalog{}, their 16-point \MPR{} difference is determined entirely by how
 their judge scores fall relative to the pass threshold (means 0.446 and 0.414),
 not by any difference in measured deterministic compliance. The ordering also
-depends on the threshold: it holds from 0.50 to 0.70 but reverses between MACS
+depends on the threshold: it holds from 0.50 to 0.70 but reverses between \Sys{}
 and \GPTCatalog{} at 0.75 and 0.80 (\ref{app:supporting}).
 
 If the ranking rests on the judge, the natural check is whether a person would
@@ -358,15 +369,15 @@ produce it. One author rated 40 transcripts, one run per (condition, scenario)
 cell, on the judge's rubric without seeing system identity, the judge score, or
 the checker verdict (\ref{app:supporting}). Human and judge scores agree
 moderately in rank (Spearman $\rho=0.69$, scenario-clustered 95\% CI [0.45,
-0.84]), but the human ratings place MACS-Full slightly below both baselines
-(mean 0.65 against 0.69 and 0.69), and no paired MACS--baseline difference is
+0.84]), but the human ratings place \Sys{}-Full slightly below both baselines
+(mean 0.65 against 0.69 and 0.69), and no paired \Sys{}--baseline difference is
 distinguishable from zero for the human or for the judge. Nor does the judge
 reproduce its own full-benchmark ordering on these transcripts (\GeminiCatalog{}
-0.46, MACS 0.39, \GPTCatalog{} 0.36, against 0.378, 0.446, and 0.414 over all 50
-runs per system). The MACS-first ordering is therefore sensitive to both the
+0.46, \Sys{} 0.39, \GPTCatalog{} 0.36, against 0.378, 0.446, and 0.414 over all 50
+runs per system). The \Sys{}-first ordering is therefore sensitive to both the
 evaluation sample and the evaluator, though neither result shows that the
 baselines are better; the human, the judge, and a second LLM rater agree only
-that MACS-NoSession is worst. We do not read the \MPR{} differences as evidence
+that \Sys{}-NoSession is worst. We do not read the \MPR{} differences as evidence
 of better constraint enforcement.
 
 \begin{table*}[t]
@@ -384,7 +395,7 @@ of better constraint enforcement.
   \footnotesize\setlength{\tabcolsep}{4pt}%
   \begin{tabular}{@{}lccc@{}}
     \toprule
-    Category & MACS & \GPTCatalog{} & \GeminiCatalog{} \\
+    Category & \Sys{} & \GPTCatalog{} & \GeminiCatalog{} \\
     \midrule
     Brand Exclusion       & 0.640 / 20\%             & 0.667 / 40\%             & 0.685 / 40\%  \\
     Budget Overwrite      & \checkmark 0.793 / 100\% & \checkmark 0.739 / 80\%  & \checkmark 0.712 / 80\%  \\
@@ -404,10 +415,10 @@ of better constraint enforcement.
 
 \paragraph{RQ2: How does product coverage affect the drift comparison?}
 Drift is computed only over turns on which a system returned products. Of the
-105 constrained (run, scenario, turn) triples, MACS returned products on all
+105 constrained (run, scenario, turn) triples, \Sys{} returned products on all
 105, \GPTCatalog{} on 68 (0.65, 95\%~CI [0.44, 0.86]), and \GeminiCatalog{} on
 46 (0.44, [0.27, 0.63]). The baselines' near-zero drift is thus measured over
-about two-thirds and under half of MACS's opportunities. A system may have good reasons to return fewer products. Reading every non-product turn
+about two-thirds and under half of \Sys{}'s opportunities. A system may have good reasons to return fewer products. Reading every non-product turn
 (\ref{app:nonproduct}), 23 of \GPTCatalog{}'s 37 and 37 of \GeminiCatalog{}'s
 59 are clarifying questions; 6 and 8 report that the injected catalog has no
 match; and 8 and 9 answer a non-recommendation question such as whether a
@@ -415,10 +426,16 @@ warranty is worth buying. The remaining five \GeminiCatalog{} turns are four
 provider API errors stored as responses and one reply that names products only
 in free text. Coverage and the conditional violation rate must therefore be read
 together. We report each denominator without reweighting the observations.
+% Source: KDD2027/fair_coverage_reanalysis.py -> KDD2027/fair_coverage_reanalysis.json
+% (stored runs, no model calls). JULI: rewrite in your own words; numbers are final.
+Holding coverage fixed removes the gap. On the 44 constrained turns where all
+three systems returned products, \Sys{} and \GPTCatalog{} each violated 0 of 44
+and \GeminiCatalog{} 1 of 44. On compliance the three systems are
+indistinguishable; they differ in how many turns they answer with products.
 
 \begin{table*}[t]
   \centering
-  \caption{Scores and coverage across 10 scenarios with five runs each. The two score columns give means (SD) over 50 runs per system. Drift is the scenario-level violation rate. Coverage counts constrained turns with products out of 105. On those turns, we count violations per eligible constraint, separating requests first stated on that turn from those carried forward. Only MACS and MACS-NoSession have identical coverage. The scenario bootstrap 95\% intervals for carry-over violations are [0.00, 0.25] for \GeminiCatalog{} and [0.00, 0.55] for MACS-NoSession. Grounding was 1.000 throughout.}
+  \caption{Scores and coverage across 10 scenarios with five runs each. The two score columns give means (SD) over 50 runs per system. Drift is the scenario-level violation rate. Coverage counts constrained turns with products out of 105. On those turns, we count violations per eligible constraint, separating requests first stated on that turn from those carried forward. Only \Sys{} and \Sys{}-NoSession have identical coverage. The scenario bootstrap 95\% intervals for carry-over violations are [0.00, 0.25] for \GeminiCatalog{} and [0.00, 0.55] for \Sys{}-NoSession. Grounding was 1.000 throughout.}
   \label{tab:retention}
   \footnotesize\setlength{\tabcolsep}{3.5pt}%
   \begin{tabular}{@{}lccrrrl@{}}
@@ -427,11 +444,11 @@ together. We report each denominator without reweighting the observations.
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}
     System & $s_{\text{constraint}}$ & $s_{\text{judge}}$ & Drift $\downarrow$ & Cover. & First-st.\ $\downarrow$ & Carry-over $\downarrow$ \\
     \midrule
-    MACS             & 1.000 (\textbf{.000}) & .446 (.244) & \textbf{0.000} & \textbf{105/105} & 0/60 & \textbf{0/55} (0.00) \\
+    \Sys{}             & 1.000 (\textbf{.000}) & .446 (.244) & \textbf{0.000} & \textbf{105/105} & 0/60 & \textbf{0/55} (0.00) \\
     \GPTCatalog{}    & 1.000 (\textbf{.000}) & .414 (.254) & \textbf{0.000} & 68/105           & 0/42 & 0/36 (0.00) \\
     \GeminiCatalog{} & 0.993 (.046)          & .378 (.290) & 0.014          & 46/105           & 0/34 & 1/20 (0.05) \\
     \midrule
-    MACS-NoSession   & 0.934 (.198)          & .354 (.217) & 0.050          & \textbf{105/105} & 0/60 & 10/55 (0.18) \\
+    \Sys{}-NoSession   & 0.934 (.198)          & .354 (.217) & 0.050          & \textbf{105/105} & 0/60 & 10/55 (0.18) \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -444,10 +461,10 @@ alongside each rate. The re-analysis adds no model calls and reproduces the
 harness totals exactly (\ref{app:retention}). On the three unmodified systems it
 finds no difference worth interpreting: no first-stated violations anywhere, and
 0/55, 0/36, and 1/20 carry-over violations. The ablation is where it becomes
-informative. MACS-Full and MACS-NoSession both returned products on all 105
+informative. \Sys{}-Full and \Sys{}-NoSession both returned products on all 105
 constrained turns, so their denominators match, and neither violated any of its
-60 first-stated checks. On carry-over checks, however, MACS-Full violated 0 of
-55 and MACS-NoSession 10 of 55. Removing persisted state thus degrades compliance
+60 first-stated checks. On carry-over checks, however, \Sys{}-Full violated 0 of
+55 and \Sys{}-NoSession 10 of 55. Removing persisted state thus degrades compliance
 specifically for constraints that must survive a turn boundary, which is the
 pattern the store hypothesis predicts and which no scenario-level score can show.
 
@@ -460,7 +477,7 @@ shows that the check can expose one accumulation failure, not that it is
 sensitive across overwrite, reversal, or exclusion persistence.
 
 Because natural failures were this rare, we tested the checks directly by
-planting faults into the violation-free MACS-Full runs (\ref{app:supporting}).
+planting faults into the violation-free \Sys{}-Full runs (\ref{app:supporting}).
 These are unit-style tests: they show which signal catches a planted fault of
 an encoded type, not that naturally occurring failures would be caught. With
 single carry-over faults (55 mutants), the final-turn $s_{\text{constraint}}$
@@ -562,12 +579,12 @@ reach the score are the structured, easily satisfied ones.
 \end{table*}
 
 Which turns are checked matters as much as which constraints. Under the
-ablation, in 4 of 5 runs MACS returned a Chromebook on S9's turn~3, where the
+ablation, in 4 of 5 runs \Sys{} returned a Chromebook on S9's turn~3, where the
 user excludes Chromebooks, or on turn~4. No deterministic signal flags this:
 the only Chromebook check runs on the final turn, and the turn-level check does
 not read OS constraints (\ref{app:erroranalysis}). Two task-level weaknesses
 also remain unexplained by any signal, and neither is a constraint-enforcement
-failure. On brand-exclusion retention (S3) MACS reaches 20\% \MPR{} against
+failure. On brand-exclusion retention (S3) \Sys{} reaches 20\% \MPR{} against
 40\% for both baselines, despite single-turn brand compliance of 1.000, which
 points to this scenario's multi-turn handling, although with five runs the gap
 is also consistent with noise. The intent pivot (S2) fails for all three systems
@@ -576,11 +593,92 @@ involve the store.
 
 
 \paragraph{Sensitivity to individual scenarios.}
-Seven scenarios contributed carry-over checks for MACS and its ablation.
+% Source: KDD2027/leave_one_scenario_out.py -> KDD2027/leave_one_scenario_out.json
+% (recomputed from neurips/release/macs_verifier_audit stored runs; no model calls)
+Seven scenarios contributed carry-over checks for \Sys{} and its ablation.
 Omitting scenario 1 leaves zero violations in 45 checks for each system.
 Omitting any other scenario leaves all ten violations in the ablation.
+The ablation violated two carry-over checks in each of its five runs.
 This is evidence of a failure in one setting. Its frequency across new
 scenarios remains unknown.
+
+\paragraph{RQ6: Do the carry-over results hold outside the original benchmark?}
+% Source: scripts/matched_study/shop_reps_summary.json (summarize_reps.py over the
+% original held.jsonl and the reruns held_reps1-4.jsonl);
+% scripts/matched_study/tau_reps_summary.json (summarize_tau_reps.py).
+% JULI: rewrite this paragraph and the next in your own words; numbers are final.
+We ran three checks outside the ten benchmark scenarios
+(Appendices~\ref{app:matched} and~\ref{app:live}). The first two do not use the benchmark harness. In the first, Claude Haiku 5.5 and Gemini 2.5
+Flash-Lite each kept a price and brand memory across three turns of eight
+held-out shopping scripts, choosing from the same 18 laptops. Before the last
+turn we replaced the memory: the revised memory, the user's messages alone, an
+empty memory, the memory with one field removed, the first-turn memory, an
+inserted \$300 ceiling, or an unchanged copy. We repeated the study five times.
+Table~\ref{tab:matched} counts final lists that broke the active price or brand
+requirement. Claude never broke it with the revised memory (0/35) and broke it
+in 26 of 35 lists once the memory was cleared. Gemini broke it in 9 of 40 lists
+even with the revised memory, partly because it returned more than the two
+requested laptops in 63 of its 280 final turns, and we check every returned laptop.
+The table reports the strict price limit used in this study next to the 5\%
+tolerance of the main benchmark's checker. The tolerance changes Gemini's
+counts more than Claude's (one list).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Claude Haiku 5.5} & \multicolumn{2}{c}{Gemini 2.5 Flash-Lite}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Final memory & strict & 5\% & strict & 5\%\\
+\midrule
+Revised memory & 0/35 & 0/35 & 9/40 & 7/40\\
+User messages only & 0/35 & 0/35 & 18/36 & 12/36\\
+Cleared & 26/35 & 26/35 & 15/35 & 14/35\\
+One field removed & 21/35 & 20/35 & 14/35 & 12/35\\
+First-turn memory & 11/35 & 11/35 & 18/40 & 16/40\\
+\$300 ceiling & 0/36 & 0/36 & 0/25 & 0/25\\
+Unchanged copy & 0/35 & 0/35 & 9/40 & 7/40\\
+\bottomrule
+\end{tabular}
+\caption{Final lists that break the active price or brand requirement, pooled
+over five repetitions of eight held-out scripts. Denominators count nonempty
+lists; empty lists and four Gemini responses that were not valid JSON are
+excluded. ``Strict'' flags any price above the stated maximum; ``5\%'' flags
+prices more than 5\% above it, the main benchmark's rule. Brand violations
+count under both.}
+\label{tab:matched}
+\end{table}
+
+The second check used the 40 retail test tasks of the official
+$\tau^2$-bench harness~\cite{Yao2024TauBench}, which tests tool use, not our
+laptop checker. Over three seeds, Claude completed 91 of 120 tasks (28, 32 and
+31 per seed). Gemini completed 16 of the 53 tasks the harness could score; the
+other 67 ended with an error before scoring; in all 48 seed-1 and seed-2 cases
+the recorded reason was two empty Gemini replies in a row. These
+data cannot rank the two providers.
+
+% Source: KDD2027/revision_check/live_heldout_results.md; private run files
+% ~/Documents/dec19-reruns/live/held_scored.json (analyze_live.py over held_main.json,
+% held_nosession.json); settings frozen in KDD2027/revision_check/prespec_live_run.md.
+% JULI: rewrite this paragraph in your own words; numbers are final.
+The third check ran \Sys{}, its ablation and both catalog-bound baselines through
+the original harness on the same eight held-out scripts, five runs each, with
+settings frozen on four separate development scripts beforehand
+(Appendix~\ref{app:live}). The scripts had already been used once, in the
+matched study above, but no system was changed in response to it. Here
+\Sys{} did not keep its clean carry-over record. It broke the active request in
+5 of 40 final turns, all in one script, H2, and in every run of it: after the
+user lowered the budget to \$1100 and kept a Lenovo exclusion, the follow-up
+``Can you show me models for photo editing?'' was routed as a new search, which
+cleared both constraints. Lenovo laptops came back in all five runs and laptops
+above \$1100 in three. The ablation broke 9 of 40, \GPTCatalog{} 0 of 40
+and \GeminiCatalog{} 2 of the 22 final turns on which it returned products.
+The carry-over check thus found a second accumulation failure, this time in the
+full system and outside the scenarios it was developed on. Every other result in
+this paper describes \Sys{} before the fix. We fixed the bug only after this
+run (Appendix~\ref{app:live}). The fixed system then broke no request on the
+same scripts, but those scripts can no longer test it fairly, and we did not
+rerun the ten benchmark scenarios with the fix.
 
 \section{Conclusion}
 
@@ -596,6 +694,9 @@ of earlier requests in one scenario. In another, the agent dropped a
 requested brand and the checker still gave full credit. Seven of the ten
 scenarios contained a declared requirement the checker ignored. Six of the
 nine omitted requirements had no corresponding catalog field.
+% Restored verbatim from the NeurIPS camera-ready (neurips_submission.tex, Conclusion).
+We do not claim these numbers transfer to other agents or domains. We do claim
+the failure modes follow from how each signal is defined.
 
 For each system, we recommend reporting how often each score reaches its
 ceiling, which turns qualify for a check and how each component changes.
@@ -604,10 +705,12 @@ a brand in free text should never substitute for checking the products.
 
 \paragraph{Limitations.}
 This is a case study: ten research-team-authored scenarios, co-developed with
-MACS, in one consumer-electronics catalog, at $K=5$. Saturation is a property of
+\Sys{}, in one consumer-electronics catalog, at $K=5$. Saturation is a property of
 this benchmark and checker, not of deterministic verification; a harder
 benchmark might move $s_{\text{constraint}}$ off its ceiling. The carry-over
-effect comes from one scenario, and fault injection covered only budget and
+effect comes from one scenario, and on eight later scripts the full system failed
+in one script of its own (RQ6); with so few scenarios we cannot estimate how often
+either failure occurs. Fault injection covered only budget and
 brand constraints, with one scenario each for overwrite and reversal. The turn-level check reads only
 encoded budget and brand constraints, and its rates remain conditional on
 product-returning turns; reporting coverage exposes that selection but does not
@@ -617,12 +720,13 @@ blinded rating of 40 transcripts, with no independent annotators, and our
 second verifier is another LLM rather than a person. \MPR{} rankings depend on
 a threshold chosen during development and on the component weights. We report
 single-turn runs from after the judge fix only (\ref{app:nonproduct}); this is
-not favorable selection, since the pre-fix numbers were also higher for MACS
+not favorable selection, since the pre-fix numbers were also higher for \Sys{}
 (92.9\% vs.\ 87.1\%). \emph{Broader impact:} a persistent store retains
 user-stated information that may be sensitive, so a deployed system should apply
-data minimization, which we did not implement. Appendix~\ref{app:matched} reports a separate pilot with live memory edits. Independent scenario authors and raters would help establish whether these findings generalize.
+data minimization, which we did not implement. RQ6 reports three checks outside the original scenarios (Appendices~\ref{app:matched} and~\ref{app:live}). Independent scenario authors and raters would help establish whether these findings generalize.
 
-\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts. Codex also helped design, run and describe the additional retail experiments.
+\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts. Codex also helped design, run and describe the additional retail experiments. Claude Code reran those experiments with additional repetitions and seeds, wrote the scripts that pool them and the leave-one-scenario-out check, and edited this draft. Claude Code also ran the live held-out study in Appendix~\ref{app:live}, measured its cost, traced the H2 failure to its cause, wrote the fix and its tests, and drafted the text reporting them.
+% JULI: if you rewrite the RQ6/Appendix text, add that the authors rewrote it.
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{idss-refs}
 
@@ -666,7 +770,7 @@ data minimization, which we did not implement. Appendix~\ref{app:matched} report
   \centering
   \caption{Three-way single-turn comparison ($n = 140$ unique queries, pass
   threshold $\geq 0.5$).
-  MACS Brand/Filter: deterministic SQL-layer compliance.
+  \Sys{} Brand/Filter: deterministic SQL-layer compliance.
   Baseline Brand$^\dagger$: regex negation-window check on free-text responses
   (6 exclusion queries; 1 Gemini violation on Q26 ``no HP, no Acer'').
   Filter N/A: price compliance cannot be verified from free text.
@@ -677,15 +781,15 @@ data minimization, which we did not implement. Appendix~\ref{app:matched} report
     \toprule
     System & Avg $\uparrow$ & Pass\% $\uparrow$ & Brand $\uparrow$ & Filter $\uparrow$ & Quality $\uparrow$ \\
     \midrule
-    MACS             & \textbf{0.681} & \textbf{87.1\%} & \textbf{1.000} & \textbf{0.970} & 0.394 \\
+    \Sys{}             & \textbf{0.681} & \textbf{87.1\%} & \textbf{1.000} & \textbf{0.970} & 0.394 \\
     \GeminiCatalog{} & 0.662          & 68.6\%          & 0.833$^\dagger$ & N/A   & \textbf{0.427} \\
     \GPTCatalog{}    & 0.639          & 72.1\%          & 1.000$^\dagger$ & N/A   & 0.392 \\
     \bottomrule
   \end{tabular}
 \end{table*}
 
-The single-turn gap reflects MACS's SQL-enforced constraint pipeline, which
-text-only systems cannot replicate structurally. Residual MACS failures were
+The single-turn gap reflects \Sys{}'s SQL-enforced constraint pipeline, which
+text-only systems cannot replicate structurally. Residual \Sys{} failures were
 catalog-level rather than memory-level: absent inventory, marketplace-risk
 questions (whether an off-platform deal is legitimate, which requires
 seller-trust signals outside the product database), and multi-category
@@ -742,7 +846,7 @@ predicates as the evaluation harness: case-insensitive substring matching of an
 excluded brand against both the brand field and the product title, counted once
 per (turn, brand); and any returned product priced above $1.05\times$ the
 ceiling, counted once per (turn, budget). The 5\% tolerance is inherited from
-the harness and is not justified by the task, since MACS treats price ceilings
+the harness and is not justified by the task, since \Sys{} treats price ceilings
 as hard. We therefore re-ran both the harness's own final-turn checker
 (extracted from its source and first asserted to reproduce every stored
 $s_{\text{constraint}}$ at $1.05\times$) and this turn-level analysis at an exact
@@ -787,7 +891,7 @@ cost of saturation beyond lost discrimination.
 Grounding is 1.000 everywhere, a precondition for any of these checks to mean
 anything. A further signal, \emph{disclosure}, asks whether a system states
 that a constraint could not be satisfied, over eight catalog-impossible queries
-(``RTX~4090 laptop, \$150 budget''): MACS scores 0.925 against $<\!0.6$ for both
+(``RTX~4090 laptop, \$150 budget''): \Sys{} scores 0.925 against $<\!0.6$ for both
 baselines, which receive an already-relaxed product list and cannot detect the
 gap. Unlike the signals above this one discriminates, because unsatisfiability
 is rare enough not to saturate.
@@ -796,7 +900,7 @@ is rare enough not to saturate.
 The saturation result above should not be read as showing deterministic
 verification is useless here; it shows the multi-turn benchmark does not stress
 it. Removing the enforcement mechanism itself makes the same check discriminate
-sharply. A MACS-NoSQL ablation
+sharply. A \Sys{}-NoSQL ablation
 (\texttt{ABLATION\_NO\_SQL=1}) removes all hard-constraint WHERE clauses
 (brand, price, OS) while keeping the preference store and specification
 filtering intact. On the 225-query benchmark, avg./pass drops from
@@ -810,7 +914,7 @@ partially compensates on underspecified queries.
 The 0.65 threshold was chosen during development on these scenarios
 (Section~\ref{sec:multiturn-eval}). Recomputing \MPR{} from the stored
 $s_{\text{MT}}$ over a grid of thresholds shows the three-way ordering holds
-from 0.50 to 0.70 and reverses between MACS and \GPTCatalog{} at 0.75 and 0.80:
+from 0.50 to 0.70 and reverses between \Sys{} and \GPTCatalog{} at 0.75 and 0.80:
 
 \begin{center}
 \footnotesize\setlength{\tabcolsep}{4pt}
@@ -818,10 +922,10 @@ from 0.50 to 0.70 and reverses between MACS and \GPTCatalog{} at 0.75 and 0.80:
 \toprule
 Threshold & 0.50 & 0.55 & 0.60 & \textbf{0.65} & 0.70 & 0.75 & 0.80 \\
 \midrule
-MACS             & 100 & 100 & 96 & \textbf{72} & 58 & 42 & 34 \\
+\Sys{}             & 100 & 100 & 96 & \textbf{72} & 58 & 42 & 34 \\
 \GPTCatalog{}    & 100 & 100 & 86 & \textbf{56} & 48 & 44 & 44 \\
 \GeminiCatalog{} & 98  & 98  & 74 & \textbf{52} & 44 & 34 & 30 \\
-MACS-NoSession   & 90  & 90  & 82 & \textbf{52} & 46 & 30 & 30 \\
+\Sys{}-NoSession   & 90  & 90  & 82 & \textbf{52} & 46 & 30 & 30 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -830,7 +934,7 @@ MACS-NoSession   & 90  & 90  & 82 & \textbf{52} & 46 & 30 & 30 \\
 $s_{\text{constraint}}$ alone contributes 0.55.
 
 \paragraph{Fault injection on stored outputs.}
-Base data are the 50 MACS-Full runs, which contain no violation. Each of 55
+Base data are the 50 \Sys{}-Full runs, which contain no violation. Each of 55
 mutants plants one violation in the first returned product of one carry-over
 check (brand set to the excluded brand, or price set to $1.5\times$ the active
 ceiling), leaving everything else, including the stored judge score, unchanged;
@@ -848,7 +952,7 @@ that did. Because the judge is not re-run, judge-side detection is not measured.
 The mutants above hold each constraint fixed. Two scenarios instead change one:
 S7 raises the budget from \$1000 to \$1400 at turn~2 (overwrite), and S8
 excludes HP at turn~1, re-allows it at turn~2, and asks for HP at turn~3
-(reversal). On the same MACS-Full base runs we planted 50 single-turn mutants
+(reversal). On the same \Sys{}-Full base runs we planted 50 single-turn mutants
 of seven types, with predictions written before running. Both checks follow
 the updated state: neither flags a product that is legal only after the update
 (a \$1200 product on S7 turns~2--3, an HP product on S8 turns~2--3; 0/20),
@@ -883,8 +987,8 @@ judge score, so it had to infer the active requirements itself. On the 362
 encoded budget and brand checks it agrees with the deterministic check on 361
 ($\kappa=0.95$); the one disagreement is a missed \$2{,}099 product against a
 \$1{,}000 ceiling in S1 under the ablation. Its predictions were stated before
-running: it flags S7's dropped Apple request on all 10 MACS-NoSession turns 2--3
-and on none of the 10 MACS-Full turns. Its backbone is also the
+running: it flags S7's dropped Apple request on all 10 \Sys{}-NoSession turns 2--3
+and on none of the 10 \Sys{}-Full turns. Its backbone is also the
 \GeminiCatalog{} model, so agreement may reflect shared model behavior. These are automated ratings.
 
 \paragraph{Human rating of the multi-turn judge.}
@@ -902,20 +1006,20 @@ Spearman $\rho=0.69$ (scenario-clustered 95\% CI [0.45, 0.84]). The judge is
 much harsher (mean 0.37 against 0.62; mean absolute difference 0.27), and
 substituting the human score into $s_{\text{MT}}$ changes the pass verdict on 11
 of 40 runs. The human orders the conditions \GPTCatalog{} = \GeminiCatalog{}
-(0.69) $>$ MACS-Full (0.65) $>$ MACS-NoSession (0.45); the judge, on the same
-items, \GeminiCatalog{} (0.46) $>$ MACS-Full (0.39) $>$ \GPTCatalog{} (0.36)
-$>$ MACS-NoSession (0.28). Under the pre-specified rule, a different ordering of
-MACS-Full against the baselines means the judge-based ranking is not supported
+(0.69) $>$ \Sys{}-Full (0.65) $>$ \Sys{}-NoSession (0.45); the judge, on the same
+items, \GeminiCatalog{} (0.46) $>$ \Sys{}-Full (0.39) $>$ \GPTCatalog{} (0.36)
+$>$ \Sys{}-NoSession (0.28). Under the pre-specified rule, a different ordering of
+\Sys{}-Full against the baselines means the judge-based ranking is not supported
 by human ratings, and we report it that way. The rule does not account for
 sampling, however: the judge's own subsample ordering already differs from its
-full-benchmark ordering (MACS 0.446 $>$ \GPTCatalog{} 0.414 $>$
+full-benchmark ordering (\Sys{} 0.446 $>$ \GPTCatalog{} 0.414 $>$
 \GeminiCatalog{} 0.378 over all 50 runs per system), so with ten items per
 condition this comparison cannot separate evaluator disagreement from sampling
 variation. In exploratory paired comparisons
-(resampling scenarios), no MACS-Full--baseline difference excludes zero for the
+(resampling scenarios), no \Sys{}-Full--baseline difference excludes zero for the
 human ($-0.04$ [$-0.22$, 0.19] against \GPTCatalog{}, $-0.04$ [$-0.31$, 0.26]
-against \GeminiCatalog{}) or for the judge. The human rates MACS-NoSession below
-MACS-Full ($-0.20$ [$-0.41$, 0.04]), with the drop concentrated in preference
+against \GeminiCatalog{}) or for the judge. The human rates \Sys{}-NoSession below
+\Sys{}-Full ($-0.20$ [$-0.41$, 0.04]), with the drop concentrated in preference
 tracking (mean 2.3 to 1.2 of 3) rather than constraint satisfaction (3.0 to 2.6
 of 4). A second rater, GPT-6 used through the ChatGPT interface and given only
 the rating packet (settings not controlled), was run separately; the author
@@ -923,15 +1027,15 @@ rated every item before seeing its sheet. It gave similar ratings (Spearman
 $\rho=0.89$ with the author and 0.76 with the judge) and the same condition
 ordering, though item by item the two differ: their sub-scores match exactly on
 4 of 40 items, their totals differ on 29 (by two or more points on 11), and the
-author rates MACS-NoSession lower (0.45 against 0.52). It is another model, not
+author rates \Sys{}-NoSession lower (0.45 against 0.52). It is another model, not
 a human. The check is limited to one rater,
 who is an author and knew the hypothesis, ten items per condition, and one run
 per cell.
 
 \paragraph{Metric sensitivity, and what it does \emph{not} show.}
-Re-weighting the multi-turn composite across five configurations moves MACS
+Re-weighting the multi-turn composite across five configurations moves \Sys{}
 \MPR{} monotonically from 42\% (judge-heavy, $0.60j/0.40c$) to 96\%
-(constraint-heavy, $0.40j/0.60c$). A natural reading is that MACS's advantage rests on deterministic enforcement
+(constraint-heavy, $0.40j/0.60c$). A natural reading is that \Sys{}'s advantage rests on deterministic enforcement
 rather than fluency. That inference does not hold: because
 $s_{\text{constraint}}$ is at ceiling for every system
 (Table~\ref{tab:retention}), shifting weight onto it raises \emph{all} scores
@@ -972,8 +1076,8 @@ What changes is the product family:
 \toprule
 Apple-branded products returned & Turn 1 & Turn 2 & Turn 3 \\
 \midrule
-MACS-Full (all 5 runs)      & 6/6 & 6/6 & 1--2 of 1--2 \\
-MACS-NoSession (all 5 runs) & 6/6 & \textbf{0/6} & \textbf{0 of 1--2} \\
+\Sys{}-Full (all 5 runs)      & 6/6 & 6/6 & 1--2 of 1--2 \\
+\Sys{}-NoSession (all 5 runs) & 6/6 & \textbf{0/6} & \textbf{0 of 1--2} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1024,8 +1128,8 @@ structured, easily satisfied ones. The ceiling is not hypothetical here: the
 blinded second verifier (\ref{app:supporting}) flags 10 turns as violating
 S1's ``needs to handle modern AAA games'', on which the returned products were
 mostly business or budget laptops (e.g.\ a Lenovo 320S Business Laptop):
-5 \GPTCatalog{}, 3 MACS-Full, and
-2 MACS-NoSession turns. No catalog field or checker covers this requirement, so
+5 \GPTCatalog{}, 3 \Sys{}-Full, and
+2 \Sys{}-NoSession turns. No catalog field or checker covers this requirement, so
 every deterministic signal scores these turns as compliant. These are one LLM's
 judgements, not validated labels.
 
@@ -1059,7 +1163,7 @@ therefore corrupted the attribution rather than the headline score, which is
 the harder failure to detect: the aggregate looked right for the wrong reason.
 S9's gap is inert on the final turn, where no condition returned a Chromebook,
 but not earlier. Checking every S9 turn after the exclusion (turns 3--5),
-MACS-NoSession returned a Chromebook on 6 of 15 checkable turns (turn~3 in runs
+\Sys{}-NoSession returned a Chromebook on 6 of 15 checkable turns (turn~3 in runs
 1, 2, 4, 5; turn~4 in runs 1 and 5), and no other condition returned one. Because
 the only Chromebook check runs on the final turn and the turn-level check does
 not read OS constraints, no deterministic signal flags any of the six. Whether a
@@ -1121,9 +1225,9 @@ An earlier version of the single-turn quality judge returned its default value
 instead of scoring. The invariant that exposed it was distributional: mean
 judge quality was exactly 0.500 across 140 diverse queries in each of three
 independent runs per baseline, and \GPTCatalog{} passed every query in all three
-(100\%; pre-fix \GeminiCatalog{} 90.0--95.0\%, MACS 92.9\%). The stored judge reasons show the cause:
+(100\%; pre-fix \GeminiCatalog{} 90.0--95.0\%, \Sys{} 92.9\%). The stored judge reasons show the cause:
 every call had returned an HTTP 429 (quota exceeded) error, and the harness's
-error path returned the default 0.5. Post-fix, the pass rates are 87.1\% (MACS),
+error path returned the default 0.5. Post-fix, the pass rates are 87.1\% (\Sys{}),
 72.1\%, and 68.6\%. Both this defect and the 503 errors above are the same
 pattern: an error path that produces a plausible value. We recommend that
 harnesses fail loudly on model or judge errors and assert a non-degenerate
@@ -1131,46 +1235,120 @@ judge-score distribution before any result is read.
 
 \paragraph{Models, settings, and artifacts.}
 All models are accessed through provider APIs under the aliases
-\texttt{gpt-4o-mini} (MACS shopping agent, \GPTCatalog{}, and both judges) and
+\texttt{gpt-4o-mini} (\Sys{} shopping agent, \GPTCatalog{}, and both judges) and
 \texttt{gemini-\allowbreak{}2.5-\allowbreak{}flash-lite} (\GeminiCatalog{} and the blinded second
 verifier); dated snapshots were not recorded. The judges run at temperature 0
-and the baselines at 0.3 with a 600-token budget; MACS's main shopping-agent
+and the baselines at 0.3 with a 600-token budget; \Sys{}'s main shopping-agent
 calls use the API default temperature. Re-scoring stored outputs is
 deterministic; re-running any model call is only partially reproducible. All
 analyses in this paper other than the original runs and the blinded verifier
-re-score stored outputs and issue no model calls. The anonymous supplement contains the 150 paired component scores and the system-by-scenario counts used to reproduce the variance shares and deletion estimates. These inputs do not support rerunning the agents or independently grading their responses.
+re-score stored outputs and issue no model calls. We will release the evaluation
+harness, the deterministic checkers, the scenario specifications, the stored run
+files and every re-analysis script after review.
 \section{Query construction details}
 \label{app:queries}
 
 The 225-query benchmark spans five intent classes (direct purchase, multi-constraint filtering, vague preference elicitation, service inquiries, and comparison) authored across four buyer personas, yielding 138 specified ($\geq$1 hard constraint) and 87 underspecified queries across 40 interaction groups; the 140-query three-way-comparison subset follows the same distribution.
 
 \section{Matched catalog and live memory edits}\label{app:matched}
+% Source: scripts/matched_study/shop_reps_summary.json, scripts/matched_study/tau_reps_summary.json
+% Raw outputs (private, outside Git): ~/Documents/dec18-local-only (repeat/seed 0),
+% ~/Documents/dec19-reruns (repeats 1-4, seeds 1-2).
 
-When two assistants see the same products, does clearing their stored preferences change what they recommend? We drew 18 laptops from a single catalog snapshot, taking three price quantiles within each of six brands. Claude Haiku 5.5 and Gemini 2.5 Flash-Lite saw the same products in the same shuffled order within each scenario. We used four development scripts to test the parser and fixed the catalog, prompts and scoring code before running eight reserved scripts once per model. The test scripts vary wording and values within known revision patterns. They share the development process and do not establish independent authorship.
+When two assistants see the same products, does clearing their stored preferences change what they recommend? We drew 18 laptops from a single catalog snapshot, taking three price quantiles within each of six brands. Claude Haiku 5.5 and Gemini 2.5 Flash-Lite saw the same products in the same shuffled order within each scenario. We used four development scripts to test the parser and fixed the catalog, prompts and scoring code before running the eight reserved scripts. The test scripts vary wording and values within known revision patterns. They share the development process and do not establish independent authorship.
 
-Each assistant saw a shopper's request and wrote its own price and brand preferences. It then received a revision and its previous state. We branched this conversation before the final follow-up. The store condition used the revised state, the history condition supplied all three user requests, and the reset condition cleared the state. We also deleted one field, restored the first state, set the ceiling to \$300 or serialized and restored the revised state unchanged. Missing memory objects count as empty. A planned edit can leave the state unchanged if the agent has already omitted a requirement. Dropping one field changed seven of eight states for each model.
+Each assistant saw a shopper's request and wrote its own price and brand preferences. It then received a revision and its previous state. We branched this conversation before the final follow-up. The store condition used the revised state, the history condition supplied all three user requests, and the reset condition cleared the state. We also deleted one field, restored the first state, set the ceiling to \$300 or serialized and restored the revised state unchanged. Missing memory objects count as empty. A planned edit can leave the state unchanged if the agent has already omitted a requirement. Dropping one field changed seven of eight states for each model in the first repetition.
+
+We ran the eight scripts five times per model. Repetition 0 is the original run. Repetitions 1--4 used the same code, catalog and scripts; the repetition number changes the product order and the order of the branches. Gemini ran at temperature 0; Claude Haiku 5.5 used its default sampling. Table~\ref{tab:matched-reps} gives each repetition under the strict price rule.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{lccccc|ccccc}
+\toprule
+ & \multicolumn{5}{c|}{Claude Haiku 5.5} & \multicolumn{5}{c}{Gemini 2.5 Flash-Lite}\\
+Final memory & 0 & 1 & 2 & 3 & 4 & 0 & 1 & 2 & 3 & 4\\
+\midrule
+Revised memory & 0/7 & 0/7 & 0/7 & 0/7 & 0/7 & 1/8 & 2/8 & 2/8 & 1/8 & 3/8\\
+User messages only & 0/7 & 0/7 & 0/7 & 0/7 & 0/7 & 2/8 & 4/7 & 4/7 & 3/6 & 5/8\\
+Cleared & 5/7 & 6/7 & 5/7 & 6/7 & 4/7 & 3/7 & 3/7 & 2/7 & 4/7 & 3/7\\
+One field removed & 4/7 & 5/7 & 4/7 & 4/7 & 4/7 & 3/7 & 3/7 & 2/7 & 3/7 & 3/7\\
+First-turn memory & 2/7 & 3/7 & 2/7 & 2/7 & 2/7 & 3/8 & 3/8 & 4/8 & 3/8 & 5/8\\
+\$300 ceiling & 0/7 & 0/7 & 0/7 & 0/8 & 0/7 & 0/5 & 0/3 & 0/6 & 0/6 & 0/5\\
+Unchanged copy & 0/7 & 0/7 & 0/7 & 0/7 & 0/7 & 1/8 & 2/8 & 2/8 & 1/8 & 3/8\\
+\bottomrule
+\end{tabular}
+\caption{Lists that break the active price or brand requirement under the strict price rule, by repetition (0 is the original run). Denominators count nonempty lists; every returned laptop is checked, including those beyond the two requested.}
+\label{tab:matched-reps}
+\end{table*}
+
+We checked catalog prices against the revised maximum and brands against the active exclusion. Empty lists count toward coverage only; the inserted ceiling, for instance, often left Gemini with no product under \$300. In the original repetition, the two Gemini lists that break the strict limit but not the 5\% tolerance (revised memory and unchanged copy) both came from one script in which Gemini returned seven laptops instead of two. This small study tests a prompted store with a fixed product list. The deployed SQL agent, search quality and subjective requirements such as suitability for travel remain outside its scope. No independent human labels enter these counts.
+
+\paragraph{External retail check.}
+We ran the 40 retail test tasks in the official $\tau^2$-bench harness (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}, with three seeds. Claude Haiku 5.5 played the shopper and graded the natural-language assertions for both agents. A model call that returned an empty message was retried once; a second empty message ended the task without a score. For seed 0 we also reran tasks that had stopped on technical failures (unavailable default grading and malformed grader output); seeds 1 and 2 had no such failures and were not rerun. Claude completed 28, 32 and 31 of 40 tasks. Gemini completed 5 of 21, 5 of 15 and 6 of 17 scored tasks; the other 19, 25 and 23 tasks ended without a score. For seeds 1 and 2 the runner recorded the reason, and every case was two empty replies in a row. For seed 0 it recorded only the error type, which that runner raises both for two empty replies and for a request above its size limit. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
+
+\section{Live held-out run of the original harness}\label{app:live}
+% Source: KDD2027/revision_check/prespec_live_run.md (protocol and freeze record),
+% KDD2027/revision_check/live_heldout_results.md (results and root cause),
+% private run files ~/Documents/dec19-reruns/live/held_scored.json and
+% ~/Documents/dec19-reruns/postfix/scored.json (analyze_live.py),
+% ~/Documents/dec19-reruns/meter/cost.md (measured cost).
+% JULI: rewrite this appendix in your own words; numbers are final.
+\paragraph{Protocol.} The twelve scripts (four development, D1--D4; eight
+held-out, H1--H8) each state a price ceiling, a brand exclusion or both, revise
+one of them in the second turn and ask a follow-up question in the third. We
+started the service locally against a frozen copy of the catalog (51,277
+products) and confirmed after the runs that its contents were unchanged. All
+four systems ran the development scripts five times each through the
+original harness, changed only to load the new scripts. That run only checked
+that the pipeline worked; no system, prompt, parser or scoring rule changed
+before the held-out run. We then wrote the settings
+down and ran the held-out scripts five times per system, pairing systems by
+script and run. The held-out scripts had been used once before, by the
+matched study in Appendix~\ref{app:matched}. We score each final turn strictly
+and with the main checker's 5\% tolerance. A turn without structured products
+is reported by response type rather than counted as compliant.
 
 \begin{table}[h]
 \centering\small
-\begin{tabular}{lrr}
+\begin{tabular}{lrrrr}
 \toprule
-Final context & Claude & Gemini\\
+System & products & strict & 5\% & no products\\
 \midrule
-Revised store & 0/7 & 1/8\\
-User history & 0/7 & 2/8\\
-Cleared store & 5/7 & 3/7\\
-One field dropped & 4/7 & 3/7\\
-Earlier state & 2/7 & 3/8\\
-\$300 ceiling & 0/7 & 0/5\\
-Unchanged copy & 0/7 & 1/8\\
+\Sys{} & 40/40 & 5 & 5 & --\\
+\Sys{}-NoSession & 40/40 & 9 & 9 & --\\
+\GPTCatalog{} & 40/40 & 0 & 0 & --\\
+\GeminiCatalog{} & 22/40 & 2 & 1 & 18$^{a}$\\
+\midrule
+\Sys{}, fixed & 40/40 & 0 & 0 & --\\
+\Sys{}-NoSession, fixed & 40/40 & 7 & 7 & --\\
 \bottomrule
 \end{tabular}
-\caption{Turns with at least one price or brand violation among nonempty final lists. Each cell starts with eight requests. We checked all returned IDs, even when the model exceeded the requested two items.}
+\caption{Final turns of the eight held-out scripts, five runs each. ``Strict''
+and ``5\%'' count final turns with at least one returned laptop that breaks the
+active request. The last two rows were run after the fix described below and
+are not held-out evidence. $^{a}$17 clarifying questions and one other reply.}
+\label{tab:live}
 \end{table}
 
-We checked catalog prices against the revised maximum and brands against the active exclusion. Empty lists count toward coverage only. For instance, the inserted ceiling left Gemini with five nonempty lists. This small study tests a prompted store with a fixed product list. The deployed SQL agent, search quality and subjective requirements such as suitability for travel remain outside its scope. No independent human labels enter these counts.
+\paragraph{Where \Sys{} failed.} All five \Sys{} failures are in H2: a \$1600
+ceiling with Lenovo excluded, lowered to \$1100, followed by ``Can you show me
+models for photo editing?''. The service log shows a session reset on that turn
+in all ten \Sys{} and ablation runs of H2, and on no other turn. Two components
+caused it. The post-recommendation intent router labelled the follow-up a new
+search and reset the session, and the agent's own refinement classifier then
+labelled it a new search again and cleared its filters. Either step alone loses
+the ceiling and the exclusion. Fixing only the first left all five failures in
+place, which is how we found the second. The fix keeps a stated ceiling and
+brand exclusion through a new search unless the new message gives a price or
+names a different product category. With it, \Sys{} broke no request in any of
+the 120 constrained turns of the held-out scripts. Every remaining
+ablation failure (H2, H4, H5) includes a lost brand exclusion, and three H2
+runs also exceed the ceiling; the ablation removes the store, so it is not
+expected to keep them.
 
-\paragraph{External retail check.}
-We separately ran the 40 retail test tasks in the official $\tau^2$-bench harness (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}. We used Claude Haiku 5.5 for the shopper and natural-language assertion checks. We retried technical failures, including unavailable default grading and malformed responses. Claude received 28 successful outcomes in 40 scored tasks. Gemini received 5 in 21 scored tasks, with 19 unscored. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
+\paragraph{Cost.} We logged the token counts the provider APIs returned.
+A metered repeat of the development run cost \$0.22. Scaling by call counts, the
+development and held-out runs together cost between \$0.65 and \$0.72, and the
+two post-hoc reruns cost \$0.36.
 
 \end{document}
