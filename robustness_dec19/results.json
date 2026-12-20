@@ -1,0 +1,133 @@
+{
+  "carryover": {
+    "v2_detected": 55,
+    "turn_level_detected": 55,
+    "s_constraint_detected": 40,
+    "n": 55
+  },
+  "mutations": {
+    "turn_level_flagged": {
+      "tp": 20,
+      "fp": 0,
+      "fn": 10,
+      "tn": 20,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8
+    },
+    "s_constraint_flagged": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 20,
+      "tn": 20,
+      "precision": 1.0,
+      "recall": 0.3333333333333333,
+      "f1": 0.5
+    },
+    "v2": {
+      "tp": 30,
+      "fp": 0,
+      "fn": 0,
+      "tn": 20,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "by_kind": {
+    "O_allowed": {
+      "pass": 10
+    },
+    "O_over": {
+      "fail": 10
+    },
+    "O_pre": {
+      "fail": 5
+    },
+    "R_allowed": {
+      "inactive": 5,
+      "pass": 5
+    },
+    "R_stale": {
+      "fail": 5
+    },
+    "R_stale_negated": {
+      "fail": 5
+    },
+    "R_pre": {
+      "fail": 5
+    }
+  },
+  "turns": {
+    "idss": {
+      "counts": {
+        "pass": 70,
+        "unknown": 45
+      },
+      "active": 115,
+      "decided": 70,
+      "coverage": 0.6086956521739131,
+      "fail_given_decision": 0.0
+    },
+    "gpt": {
+      "counts": {
+        "pass": 49,
+        "unknown": 24,
+        "no_products": 42
+      },
+      "active": 115,
+      "decided": 49,
+      "coverage": 0.4260869565217391,
+      "fail_given_decision": 0.0
+    },
+    "gemini": {
+      "counts": {
+        "pass": 30,
+        "no_products": 64,
+        "unknown": 20,
+        "fail": 1
+      },
+      "active": 115,
+      "decided": 31,
+      "coverage": 0.26956521739130435,
+      "fail_given_decision": 0.03225806451612903
+    },
+    "no_session": {
+      "counts": {
+        "pass": 60,
+        "fail": 21,
+        "unknown": 34
+      },
+      "active": 115,
+      "decided": 81,
+      "coverage": 0.7043478260869566,
+      "fail_given_decision": 0.25925925925925924
+    }
+  },
+  "coverage_difference": {
+    "gpt": {
+      "clusters": 10,
+      "delta_pp": 18.26086956521739,
+      "interval_pp": [
+        0.0,
+        37.27272727272727
+      ]
+    },
+    "gemini": {
+      "clusters": 10,
+      "delta_pp": 33.91304347826087,
+      "interval_pp": [
+        12.173913043478262,
+        57.5
+      ]
+    },
+    "no_session": {
+      "clusters": 10,
+      "delta_pp": -9.565217391304348,
+      "interval_pp": [
+        -22.608695652173914,
+        0.0
+      ]
+    }
+  }
+}
