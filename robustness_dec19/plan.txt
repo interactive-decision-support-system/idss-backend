@@ -1,0 +1,8 @@
+Manuscript integration, December 19
+Target KDD2027/main.tex
+Evidence robustness_dec19/results.json, audit.py and README.md
+
+1. Distinguish the original checker from the revised rules in the conclusion and limitations. Add a separate appendix for planted violations, negative controls and decision coverage. Explain why the denominator changed and why field availability limits ranking.
+2. Check every added number against the saved results. Label the analysis exploratory and state the unit of resampling or pairing. Preserve the original experiments and citations.
+3. Build from tracked inputs in isolation. Inspect the PDF, check the page count, references, fonts and layout, and rerun the statistical tests.
+4. Commit the plan, revised sources and PDF together on the research branch. Verify the pushed commit.

@@ -597,10 +597,8 @@ requested brand and the checker still gave full credit. Seven of the ten
 scenarios contained a declared requirement the checker ignored. Six of the
 nine omitted requirements had no corresponding catalog field.
 
-For each system, we recommend reporting how often each score reaches its
-ceiling, which turns qualify for a check and how each component changes.
-A failed judge request should produce an explicit error. A mention of
-a brand in free text should never substitute for checking the products.
+% Source: robustness_dec19/results.json, mutations and turns
+A revised checker caught all 30 planted violations in the state-update test. Yet it could decide only 70 of 115 eligible MACS turns (Appendix~\ref{app:replayrules}). Report which turns a checker can decide alongside the errors it catches.
 
 \paragraph{Limitations.}
 This is a case study: ten research-team-authored scenarios, co-developed with
@@ -608,7 +606,7 @@ MACS, in one consumer-electronics catalog, at $K=5$. Saturation is a property of
 this benchmark and checker, not of deterministic verification; a harder
 benchmark might move $s_{\text{constraint}}$ off its ceiling. The carry-over
 effect comes from one scenario, and fault injection covered only budget and
-brand constraints, with one scenario each for overwrite and reversal. The turn-level check reads only
+brand constraints, with one scenario each for overwrite and reversal. The original turn-level check reads only
 encoded budget and brand constraints, and its rates remain conditional on
 product-returning turns; reporting coverage exposes that selection but does not
 remove it. The judge sees the deterministic verdict, stores only its total
@@ -1172,5 +1170,40 @@ We checked catalog prices against the revised maximum and brands against the act
 
 \paragraph{External retail check.}
 We separately ran the 40 retail test tasks in the official $\tau^2$-bench harness (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}. We used Claude Haiku 5.5 for the shopper and natural-language assertion checks. We retried technical failures, including unavailable default grading and malformed responses. Claude received 28 successful outcomes in 40 scored tasks. Gemini received 5 in 21 scored tasks, with 19 unscored. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
+
+\section{Can the revised rules catch the missed violations?}
+\label{app:replayrules}
+
+% Source: scripts/turn_checker_v2.py and robustness_dec19/audit.py
+In an exploratory replay, we checked each product list against the rules active on that turn. When the shopper asks for HP, a product must carry that brand. A sentence saying that HP is unavailable cannot satisfy the request. We also checked fields such as operating system and RAM when the scenario called for them. We used the stated budget without a tolerance.
+
+% Source: robustness_dec19/results.json, carryover, mutations and by_kind
+\paragraph{Planted violations.}
+Of 55 violations of unchanged requirements, the original final checker caught 40. Both turn checkers caught all 55. When the active requirements changed, the final checker caught 10 of 30 planted violations, the original turn checker caught 20 and the revised checker caught all 30. None raised an alarm on the 20 legal edits. Five of these edits fell on a turn with no active rule after the shopper lifted the exclusion. Silence on those turns gives no evidence of successful verification.
+
+% Source: robustness_dec19/results.json and KDD2027/main.tex, original coverage analysis
+\paragraph{Original turns.}
+The original coverage measure asks whether products appeared on 105 constrained turns. The revised rules apply to 115 turns per system. Here we ask whether the available product fields suffice for a decision. One known violation establishes failure. A pass requires evidence for every active rule. We keep missing products separate because the agent may have asked for clarification.
+
+% Source: robustness_dec19/results.json, turns
+\begin{table}[ht]
+\centering\small
+\caption{Revised rules on the original conversations. The first three counts partition the 115 eligible turns. Failures are a subset of decisions.}
+\label{tab:replaycoverage}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+System & Decided & Unknown & No products & Failures\\
+\midrule
+MACS & 70 & 45 & 0 & 0\\
+\GPTCatalog{} & 49 & 24 & 42 & 0\\
+\GeminiCatalog{} & 31 & 20 & 64 & 1\\
+MACS-NoSession & 81 & 34 & 0 & 21\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Source: robustness_dec19/results.json, coverage_difference, and audit.py
+The checker decided more turns without the store even though it found more violations (Table~\ref{tab:replaycoverage}). Across 20,000 paired bootstrap draws of ten scenarios, keeping all repetitions together, the MACS coverage difference relative to MACS-NoSession was $-9.57$ percentage points (95\% percentile interval $[-22.61,0.00]$). The planted faults reuse a few templates. Without independent labels for the original turns we cannot estimate how often the revised rules miss naturally occurring violations.
 
 \end{document}
