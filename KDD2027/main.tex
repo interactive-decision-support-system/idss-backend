@@ -1,0 +1,1209 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\acmConference[KDD 2027]{KDD 2027 Research Track}{2027}{Anonymous submission}
+\acmYear{2027}
+\acmBooktitle{Submission to the KDD 2027 Research Track}
+\setcopyright{none}
+\acmDOI{}
+\acmISBN{}
+\emergencystretch=2em
+\settopmatter{printacmref=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\usepackage{amsmath,amsfonts,nicefrac,tikz,algorithm,algpseudocode,array,float,enumitem}
+\usetikzlibrary{positioning,arrows.meta,fit,shadows,calc}
+\newcommand{\GPTCatalog}{GPT\allowbreak{}+\allowbreak{}Catalog}
+\newcommand{\GeminiCatalog}{Gemini\allowbreak{}+\allowbreak{}Catalog}
+\newcommand{\MPR}{MPR} % macro run pass rate (renamed from "Pass@5" at camera-ready)
+
+\title{Verifying Persistent Constraint Compliance in Multi-Turn LLM Agents}
+\author{Anonymous Authors}
+\begin{document}
+% Source: KDD2027/artifact/results.json, KDD2027/artifact/scores.csv, KDD2027/main.tex Tables 2 and 3 and Appendix on error analysis
+\begin{abstract}
+A shopping agent can earn a perfect constraint score even when none of its recommendations matches the brand the user requested. Which failures can the benchmark detect? We audited the Multi-Agent Commerce System (MACS) and two baselines on 10 shopping scenarios with five runs per system and scenario. The deterministic checker received 55\% of the weight in a combined score but reached its ceiling on 149 of 150 runs, including nine false passes through a free-text fallback. Its weighted term accounted for 1.5\% of score variance, the language model judge for 96.9\% and their covariance term for 1.6\%. On 40 sampled transcripts, a blinded author rating correlated with the judge (Spearman $\rho=0.69$). Neither reproduced the full-sample ranking. Coverage also differed. MACS returned products on every constrained turn, compared with 65\% and 44\% for the baselines. Only those turns counted toward the violation rate.
+Removing the MACS constraint store left all 60 checks of newly stated constraints satisfied. The agent violated 10 of 55 checks carried over from earlier turns (95\% CI [0.00, 0.55]). All ten violations came from one scenario. Without it, both systems passed all 45 remaining checks. In another scenario, only the judge caught a missing brand requirement. These results show why a benchmark should report which constraints it checks, how often it can check them and which component accounts for a score change.
+\end{abstract}
+\ccsdesc[500]{Information systems~Recommender systems}
+\ccsdesc[300]{Computing methodologies~Natural language processing}
+\keywords{conversational recommendation, constraint tracking, agent evaluation}
+\maketitle
+\section{Introduction}
+\label{sec:introduction}
+
+A shopper sets a budget and rules out HP. Later the shopper says
+``actually, HP is fine now.'' A useful agent should lift the brand
+restriction and keep the budget. If the next recommendation exceeds the
+limit, will the evaluation catch it?
+
+The benchmark we study combines a deterministic catalog check with a language
+model judge. It also reports how often the agent violates a constraint when
+it returns products. Each number answers a different question. A checker can miss a requirement it never reads. A clarification question may help the user, yet it leaves no products to check. Even when the checker gives full credit, the judge can change the combined score.
+
+We study a fixed catalog because it lets us check requirements such
+as price limits directly against product records. A SQL query can tell
+us whether a laptop costs too much. A requirement such as a professional
+appearance may have no corresponding field (Section~\ref{sec:results}).
+
+In MACS, a shopping agent interprets requests, stores constraints across
+turns and writes replies. A separate merchant agent checks products against
+the catalog without deciding which requests to keep. The store lets us inspect which constraints the
+agent carried into each turn (Section~\ref{sec:memory-lifecycle}).
+
+We first ask how often the checker distinguishes the three systems and
+which turns enter the comparison. We then remove the store and trace
+the change in score to individual constraints. This lets us distinguish
+a failure to retain a request from a failure to check it. Finally, we
+compare the requirements stated by the user with those declared by the
+benchmark, expressible in the catalog and read by the checker. We also
+document an earlier harness error that gave a baseline a 100\% pass rate
+when the judge API failed.
+
+\section{Related work}
+A shopping system must elicit preferences, remember them and act on them. We ask how an evaluator can tell which of those steps failed.
+
+\paragraph{Conversational recommender systems and agent memory.}
+CRSs elicit preferences through multi-turn
+interaction~\cite{Jannach2021Survey}, from bandit-based question
+selection~\cite{Christakopoulou2016} and RL dialogue policies~\cite{Sun2018} to
+LLM-integrated pipelines~\cite{Friedman2023,Feng2023LLMCRS,Liu2023CRSLLM},
+extended by retrieval augmentation~\cite{Yang2024ReFICR}, cross-session
+memory~\cite{Xi2024MemoCRS}, knowledge-enhanced sequential
+modeling~\cite{zou2024knowledge}, and behavioral
+evaluation~\cite{Yang2024BehaviorAlignment}. Kostric et
+al.~\cite{Kostric2024ClarifyCRS} show that usage-oriented clarifying questions
+yield richer preference signals. Cross-session memory can make these
+preferences available later~\cite{Xi2024MemoCRS}. We ask whether an
+evaluator can detect when an agent ignores a stored preference.
+
+\paragraph{Shopping-agent benchmarks and LLM judges.}
+Shopping-agent benchmarks (WebArena~\cite{Zhou2023WebArena},
+AgentBench~\cite{Liu2023AgentBench}, ShoppingBench~\cite{Wang2025ShoppingBench},
+$\tau$-Bench~\cite{Yao2024TauBench}) score agents against task outcomes, and
+LLM-as-judge protocols such as G-Eval~\cite{Liu2023GEval} score free text
+against a rubric. Judge reliability has been audited for position,
+verbosity, and self-enhancement bias~\cite{Zheng2023Judge}, and memory
+benchmarks test retention and knowledge updates over long
+dialogues~\cite{Maharana2024LoCoMo,Wu2025LongMemEval}; these audit the judge or
+the agent, whereas we audit the composite verification signal built from a
+judge and a deterministic check. We treat that signal as the object of study: our environment
+supplies structured, constraint-enforcing catalog access, which makes
+compliance decidable for constraints the catalog schema represents and so makes
+it possible to ask what an aggregate signal over it does and does not detect.
+
+\paragraph{LLM reliability and preference elicitation.}
+Maintaining user constraints across multi-turn conversational recommendation
+remains difficult~\cite{Jannach2021Survey,Feng2023LLMCRS}, and elicitation
+approaches
+such as EAR~\cite{Lei2020EAR} and UniCRS~\cite{Wang2022UniCRS} narrow item
+sets via clarifying questions while still treating enforcement as an LLM
+inference task rather than a deterministic predicate over stored
+state~\cite{Christakopoulou2016,Sun2018}. MACS decouples these: elicitation
+and memory update remain LLM tasks, while enforcement is delegated to SQL
+predicates over the persisted store, so constraint satisfaction does not
+depend on the LLM regenerating every active constraint at each turn.
+
+
+\section{Problem and system}
+\label{sec:problem}
+
+We first state what a verifier is supposed to check, since every signal audited
+later is a different approximation of this target.
+
+\paragraph{Problem definition.}
+A merchant catalog $\mathcal{C}$ contains products with structured attributes
+(in the electronics domain: price, brand, RAM, storage, display size). At each
+turn $t$ the agent maintains a preference store $M_t$, a typed mapping from
+constraint slots (budget ceiling, excluded brands, required specifications) to
+their currently valid values. The user's utterance at turn $t$ triggers one
+operation on $M_{t-1}$: \emph{write} (an empty slot is set), \emph{accumulate}
+(a new slot is set alongside existing ones), \emph{overwrite} (a set slot is
+replaced, e.g.\ a tighter budget), \emph{delete/reverse} (a withdrawn constraint
+is removed, e.g.\ ``actually HP is fine''), or a no-op (e.g.\ a service
+question). The system then returns $R_t \subseteq \mathcal{C}$, the products
+satisfying every constraint active in $M_t$. A correct agent must therefore
+ground every product in the catalog, apply the right update to $M_{t-1}$ without
+disturbing unrelated slots, and retrieve exactly what $M_t$ allows.
+
+\paragraph{System.}
+\label{sec:shopping-agent}\label{sec:merchant-agent}
+MACS splits these duties between two agents. The \emph{shopping agent} routes
+each message to an action (search, refinement, comparison, checkout, FAQ),
+extracts typed slot values (resolving references such as ``something cheaper''
+against the last recommendation), and updates $M_t$. The \emph{merchant agent}
+executes whatever $M_t$ holds as SQL and decides nothing about what is stored.
+Because every product request goes through the merchant agent, returned items
+always exist in the catalog at a verified price; what the shopping agent
+\emph{says} about them in free text is not constrained this way.
+
+\subsection{The preference-memory lifecycle}
+\label{sec:memory-lifecycle}
+
+The store $M_t$ is a typed slot dictionary, and each turn maps to one operation
+over it (Figure~\ref{fig:arch}). Accumulated slots persist unless the current
+turn revises them; an overwrite replaces a slot in place, so $M_t$ never holds
+two budgets; a reversal removes one slot without touching others; and an
+underspecified turn triggers a clarifying question rather than a search, so no
+unstated value enters $M_t$. These semantics are what make turn-level
+verification well defined: because the benchmark fixes which constraints are
+active on each turn, a verifier can check compliance at every turn rather than
+only at the end.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    op/.style={rectangle, draw, thick, rounded corners=3pt, align=center,
+               minimum height=0.8cm, font=\small, fill=blue!10},
+    store/.style={rectangle, draw, very thick, rounded corners=3pt, align=center,
+               minimum height=0.8cm, font=\small, fill=orange!15},
+    exec/.style={rectangle, draw, thick, rounded corners=3pt, align=center,
+               minimum height=0.8cm, font=\small, fill=green!12},
+    arrow/.style={-{Latex[length=2.2mm]}, thick},
+    node distance=0.5cm and 0.55cm
+]
+\node[op] (u) {User turn $u_t$};
+\node[op, right=of u] (ex) {Slot\\extraction};
+\node[op, right=of ex] (mo) {Memory op\\{\scriptsize write $\vert$ accum. $\vert$ overwrite}\\{\scriptsize $\vert$ delete/reverse}};
+\node[store, right=of mo] (M) {Preference\\store $M_t$};
+\node[exec, right=1.3cm of M] (mer) {Merchant agent\\{\scriptsize deterministic}\\{\scriptsize enforcement}};
+\node[exec, right=of mer] (r) {$R_t \subseteq \mathcal{C}$};
+
+\draw[arrow] (u) -- (ex);
+\draw[arrow] (ex) -- (mo);
+\draw[arrow] (mo) -- (M);
+\draw[arrow] (M) -- node[above,font=\scriptsize]{retrieve} (mer);
+\draw[arrow] (mer) -- (r);
+\draw[arrow] (M.north) .. controls +(0,0.75) and +(0,0.75) .. node[above,font=\scriptsize]{persists to $t{+}1$} (mo.north);
+\end{tikzpicture}%
+}
+
+\vspace{0.5em}
+{\footnotesize\setlength{\tabcolsep}{4pt}%
+\begin{tabular}{@{}llll@{}}
+\toprule
+& User utterance & Memory op & $M_t$ after update \\
+\midrule
+S1 t3 & ``under \$1000, no HP''     & accumulate     & \texttt{budget}$\leq$1000; \texttt{excl}=\{HP\} \\
+S1 t4 & ``also 16GB RAM''           & accumulate     & \ \ \ \ $+$ \texttt{ram}$\geq$16 \\
+S7 t2 & ``I can stretch to \$1400'' & overwrite      & \texttt{budget}$\leq$1400 \emph{(not \{1000, 1400\})} \\
+S8 t2 & ``actually, HP is fine''    & delete/reverse & \texttt{excl}$=\emptyset$ \emph{(other slots unchanged)} \\
+\bottomrule
+\end{tabular}}
+
+\caption{The preference-memory lifecycle in MACS, and an example state trace
+  drawn from the multi-turn benchmark. Each user turn is mapped to one memory
+  operation over the typed store $M_t$; $M_t$ persists across turns and is the
+  sole input the merchant agent enforces against. Making $M_t$ explicit is what
+  lets us distinguish a memory error (the wrong state was stored) from a
+  downstream execution error (the right state was stored but not enforced),
+  which we measure separately in Section~\ref{sec:results}.}
+\Description{Pipeline diagram: user turn, slot extraction, memory operation,
+  preference store, merchant agent enforcement, results; with a feedback arrow
+  showing the store persisting to the next turn, and a four-row example trace.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Catalog and enforcement.}
+The catalog is a relational store (21,000+ items; 1,490+ laptops, 12
+specification fields each). Slot values map directly to SQL \texttt{WHERE}
+clauses, and brand exclusions are also applied as a post-retrieval title filter.
+When a query returns no products, the store relaxes filters in a fixed order:
+an automatically added price floor, then the requested brand, then a required
+operating system. Price ceilings, excluded brands, and excluded operating
+systems are never relaxed automatically; the ceiling is raised only if the user
+asks to broaden the search. A dropped brand is disclosed in the reply; other
+relaxations are not always disclosed. The merchant API is exposed through
+MCP~\cite{Anthropic2024MCP} and commerce protocols (UCP~\cite{Google2026UCP},
+ACP~\cite{OpenAI2025ACP}), a choice orthogonal to what we verify.
+
+\section{Evaluation setup}
+\label{sec:evaluation}
+
+Our questions concern the verification signals, not MACS itself.
+\textbf{RQ1}: does the deterministic component of the blended score still
+separate systems, or has it saturated? \textbf{RQ2}: is the aggregate drift rate
+comparable across systems that answer at different rates? \textbf{RQ3}: does a
+turn-level check reveal failures that aggregate scores hide?
+\textbf{RQ4}: when the blended score drops, can the drop be attributed to a
+component? \textbf{RQ5}: what does the verifier still miss? This section
+describes the benchmarks, the score under audit, and the systems compared. The
+benchmark scenarios were authored by the research team; apart from a manual
+rating of 40 sampled transcripts by one author (\ref{app:supporting}), scoring
+is automated, and no external human annotators were recruited.
+
+\subsection{Single-turn evaluation}
+\label{sec:singleturn-eval}
+
+Single-turn evaluation serves only as a check that the deterministic checker
+works. Each interaction is one request, at most one clarifying question, and a
+recommendation. Constraint correctness is checked by executing the query's
+constraints as SQL predicates (e.g., {\small\texttt{price <= 1000 AND brand NOT
+ILIKE '\%HP\%'}}), and response quality is scored separately by a
+G-Eval~\cite{Liu2023GEval} judge; the per-query score combines five
+deterministic components with the quality score (pass $\geq 0.5$;
+\ref{app:singleturn}). Research-team-authored queries form a 140-query
+three-way benchmark and a 225-query MACS-only benchmark (\ref{app:queries}).
+
+\subsection{Multi-turn evaluation and the score under audit}
+\label{sec:multiturn-eval}
+
+The multi-turn benchmark tests whether a constraint stated once is still honored
+later. Ten scripted scenarios of 3--5 turns cover accumulation, overwrite, and
+reversal, plus a use-case pivot, brand-exclusion persistence, vague-to-specific
+elicitation, a 5-turn session, and a dense first turn (\ref{app:scenarios}).
+Each system runs every scenario $K{=}5$ times, giving 50 points per system.
+
+\paragraph{Scoring.}
+Each run receives the blended score
+\begin{equation}
+  s_{\text{MT}} = 0.55\,s_{\text{constraint}} + 0.45\,s_{\text{judge}}.
+  \label{eq:multiturn}
+\end{equation}
+The deterministic term is $s_{\text{constraint}}=\max(0,1-0.33p)$, where $p$
+counts failed checks on the \emph{final-turn} product list: excluded brands
+absent, a re-allowed brand present, excluded OS absent, minimum RAM met, and no
+product above $1.05\times$ the budget ceiling (brand checks fall back to a text
+scan when no product is returned). The 5\% tolerance was inherited from the
+harness; re-scoring at exactly $1.00\times$ changes no number in this paper
+(\ref{app:retention}). The judge term is GPT-4o-mini (temperature~0) scoring
+a condensed transcript on constraint satisfaction (0--4), preference tracking
+(0--3), and response appropriateness (0--3): each assistant reply is truncated
+to its first 400 characters and each turn lists at most four products.
+Truncation affected 84\% of MACS turns and 43--55\% of baseline turns
+(\ref{app:supporting}). Two properties of the judge matter
+later: it is shown the deterministic verdict before scoring, so it is not
+independent of the checker, and only its total is stored, so its three rubric
+dimensions cannot be separated after the fact.
+
+A run passes if $s_{\text{MT}}\geq 0.65$. We raised this threshold from 0.50
+during development, on these same scenarios, after noticing that at 0.50 a run
+with $s_{\text{constraint}}=1$ and $s_{\text{judge}}=0$ passes automatically;
+it is therefore not pre-specified, and \ref{app:supporting} reports the full
+sweep. We summarize runs by the \emph{macro run pass rate} (\MPR{}): the
+fraction of a scenario's five runs that pass, averaged over scenarios. This is
+not pass@$k$; an \MPR{} of 80\% for a scenario means four of its five runs
+passed, not that at least one did.
+
+\subsection{Systems compared}
+\label{sec:baselines}
+
+MACS's shopping agent uses GPT-4o-mini (the code default; the multi-turn runs
+set no override). We compare it with two catalog-bound baselines,
+\textbf{\GPTCatalog{}} (GPT-4o-mini) and \textbf{\GeminiCatalog{}}
+(Gemini~2.5~Flash~Lite). Each receives MACS's live catalog in its system prompt
+(top-$K$=8 single-turn, $K$=10 multi-turn; identical five-rule prompt;
+temperature~0.3; 600-token budget), the same queries, and the same judge, but
+has no SQL enforcement and no explicit store, so its cross-turn memory comes only
+from the conversation history. Because model and architecture both differ from
+MACS, this is a system-level contrast rather than a controlled one.
+
+\label{sec:ablations}The controlled comparison is an ablation of MACS itself.
+\textbf{MACS-NoSession} clears the slot dictionary after every turn. Before the
+first recommendation the agent still sees the conversation history; after it,
+follow-up turns are handled by a refinement call that receives only the current
+message, so the ablation removes both the store and access to earlier turns.
+Model, prompts, catalog, and judge are unchanged, so the comparison with the
+full system (MACS-Full) measures the effect of removing persisted state in this
+pipeline, not the store versus conversation-only memory.
+It is run on all ten scenarios at $K{=}5$.
+
+\subsection{Results}
+\label{sec:results}
+
+\paragraph{Prerequisite: the checker detects violations when they occur.}
+On the 140-query single-turn benchmark MACS passes 87.1\% of queries against
+72.1\% (\GPTCatalog{}) and 68.6\% (\GeminiCatalog{}), with deterministic brand
+compliance 1.000 and filter compliance 0.970. Removing SQL enforcement lowers
+brand compliance on the 19 brand-constrained queries of the 225-query benchmark
+from 1.000 to 0.684 (\ref{app:supporting}). The checker therefore responds to
+the violations it encodes, so the saturation reported next is not a symptom of
+an inert implementation.
+
+\paragraph{RQ1: How often does the checker distinguish systems?}
+The checker carries 55\% of the weight but varies little across runs (Table~\ref{tab:retention}). Across the 150 three-way (system,
+scenario, run) points, $s_{\text{constraint}}$ equals 1.000 on 149, with
+standard deviation exactly 0 for MACS and \GPTCatalog{}, and a term without
+variance cannot separate systems at any weight. Writing $S=aC+bJ$ with
+$a=0.55$, $b=0.45$, the decomposition
+$\mathrm{Var}(S)=a^2\mathrm{Var}(C)+b^2\mathrm{Var}(J)+2ab\,\mathrm{Cov}(C,J)$
+assigns 1.5\% of the composite's variance to the deterministic term, 96.9\% to
+the judge term, and 1.6\% to their covariance. In practice, with
+$s_{\text{constraint}}=1$, a run passes whenever $s_{\text{judge}}\geq 0.222$.
+
+Part of this ceiling is not earned. Nine of the 149 perfect scores are S8
+baseline runs (four \GPTCatalog{}, five \GeminiCatalog{}) whose final reply
+tells the user that no HP laptops are available, which fails the reversal the
+scenario tests. The brand-presence check passes them because, when no product is
+returned, it falls back to the reply text and accepts any mention of the brand
+(\ref{app:supporting}). Re-scored without that fallback, 140 of 150 points sit
+at the ceiling and the deterministic share of the variance rises to 10.5\%
+(judge 72.7\%, covariance 16.9\%). No pass verdict changes, because the judge
+had already scored all nine runs 0.1, and we report the stored values
+throughout. Apart from this fallback the checker behaves correctly; the rest of
+the saturation reflects a benchmark that never stresses it, which is exactly
+when a signal stops informing while still looking authoritative.
+
+Saturation changes how the task-level results in Table~\ref{tab:multiturn_cat}
+should be read. MACS reaches 100\% \MPR{} on Exclusion Reversal (S8; baselines
+20\% and 0\%) and Constraint Accumulation (S1; 60\% and 40\%), and leads overall
+at 72\% against 56\% and 52\%, while mean scores are within one SD (0.751,
+0.736, 0.717). Because $s_{\text{constraint}}$ is 1.000 for both MACS and
+\GPTCatalog{}, their 16-point \MPR{} difference is determined entirely by how
+their judge scores fall relative to the pass threshold (means 0.446 and 0.414),
+not by any difference in measured deterministic compliance. The ordering also
+depends on the threshold: it holds from 0.50 to 0.70 but reverses between MACS
+and \GPTCatalog{} at 0.75 and 0.80 (\ref{app:supporting}).
+
+If the ranking rests on the judge, the natural check is whether a person would
+produce it. One author rated 40 transcripts, one run per (condition, scenario)
+cell, on the judge's rubric without seeing system identity, the judge score, or
+the checker verdict (\ref{app:supporting}). Human and judge scores agree
+moderately in rank (Spearman $\rho=0.69$, scenario-clustered 95\% CI [0.45,
+0.84]), but the human ratings place MACS-Full slightly below both baselines
+(mean 0.65 against 0.69 and 0.69), and no paired MACS--baseline difference is
+distinguishable from zero for the human or for the judge. Nor does the judge
+reproduce its own full-benchmark ordering on these transcripts (\GeminiCatalog{}
+0.46, MACS 0.39, \GPTCatalog{} 0.36, against 0.378, 0.446, and 0.414 over all 50
+runs per system). The MACS-first ordering is therefore sensitive to both the
+evaluation sample and the evaluator, though neither result shows that the
+baselines are better; the human, the judge, and a second LLM rater agree only
+that MACS-NoSession is worst. We do not read the \MPR{} differences as evidence
+of better constraint enforcement.
+
+\begin{table*}[t]
+  \centering
+  \caption{Multi-turn results by category (10 scenarios, $K=5$, avg score /
+  \MPR{}, the fraction of the 5 runs with $s_{\text{MT}}\geq 0.65$;
+  \checkmark~= \MPR{}~$\geq 60$\%). Scoring:
+  $0.55\,s_{\text{constraint}} + 0.45\,s_{\text{judge}}$
+  (GPT-4o-mini, temp.~0); all systems catalog-bound, same token budget, no web
+  search. Categories map 1:1 to the 10 scenarios. Mean differences lie within
+  one SD; the \MPR{} differences are judge-derived (RQ1) and threshold-dependent
+  (\ref{app:supporting}), so this table describes task outcomes, not verified
+  constraint enforcement.}
+  \label{tab:multiturn_cat}
+  \footnotesize\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Category & MACS & \GPTCatalog{} & \GeminiCatalog{} \\
+    \midrule
+    Brand Exclusion       & 0.640 / 20\%             & 0.667 / 40\%             & 0.685 / 40\%  \\
+    Budget Overwrite      & \checkmark 0.793 / 100\% & \checkmark 0.739 / 80\%  & \checkmark 0.712 / 80\%  \\
+    Budget Refinement     & \checkmark 0.748 / 60\%  & \checkmark 0.802 / 80\%  & \checkmark 0.811 / 80\%  \\
+    Clarification         & \checkmark 0.793 / 100\% & \checkmark 0.802 / 100\% & \checkmark 0.730 / 100\% \\
+    Comparison            & 0.658 / 40\%             & 0.631 / 0\%              & 0.586 / 0\%   \\
+    Constraint Accum.     & \checkmark 0.784 / 100\% & \checkmark 0.739 / 60\%  & 0.640 / 40\%  \\
+    Dense Constraint      & \checkmark 0.721 / 100\% & \checkmark 0.811 / 80\%  & \checkmark 0.829 / 80\%  \\
+    Exclusion Reversal    & \checkmark 0.955 / 100\% & 0.640 / 20\%             & 0.595 / 0\%   \\
+    Intent Pivot          & 0.640 / 0\%              & 0.640 / 0\%              & 0.622 / 0\%   \\
+    Long Session          & \checkmark 0.775 / 100\% & \checkmark 0.892 / 100\% & \checkmark 0.955 / 100\% \\
+    \midrule
+    Overall ($\pm$SD)     & \textbf{0.751$\pm$.095 / 72\%} & 0.736$\pm$.090 / 56\% & 0.717$\pm$.118 / 52\% \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{RQ2: How does product coverage affect the drift comparison?}
+Drift is computed only over turns on which a system returned products. Of the
+105 constrained (run, scenario, turn) triples, MACS returned products on all
+105, \GPTCatalog{} on 68 (0.65, 95\%~CI [0.44, 0.86]), and \GeminiCatalog{} on
+46 (0.44, [0.27, 0.63]). The baselines' near-zero drift is thus measured over
+about two-thirds and under half of MACS's opportunities. A system may have good reasons to return fewer products. Reading every non-product turn
+(\ref{app:nonproduct}), 23 of \GPTCatalog{}'s 37 and 37 of \GeminiCatalog{}'s
+59 are clarifying questions; 6 and 8 report that the injected catalog has no
+match; and 8 and 9 answer a non-recommendation question such as whether a
+warranty is worth buying. The remaining five \GeminiCatalog{} turns are four
+provider API errors stored as responses and one reply that names products only
+in free text. Coverage and the conditional violation rate must therefore be read
+together. We report each denominator without reweighting the observations.
+
+\begin{table*}[t]
+  \centering
+  \caption{Scores and coverage across 10 scenarios with five runs each. The two score columns give means (SD) over 50 runs per system. Drift is the scenario-level violation rate. Coverage counts constrained turns with products out of 105. On those turns, we count violations per eligible constraint, separating requests first stated on that turn from those carried forward. Only MACS and MACS-NoSession have identical coverage. The scenario bootstrap 95\% intervals for carry-over violations are [0.00, 0.25] for \GeminiCatalog{} and [0.00, 0.55] for MACS-NoSession. Grounding was 1.000 throughout.}
+  \label{tab:retention}
+  \footnotesize\setlength{\tabcolsep}{3.5pt}%
+  \begin{tabular}{@{}lccrrrl@{}}
+    \toprule
+    & \multicolumn{3}{c}{Aggregate signals} & \multicolumn{3}{c}{Turn-level signals} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    System & $s_{\text{constraint}}$ & $s_{\text{judge}}$ & Drift $\downarrow$ & Cover. & First-st.\ $\downarrow$ & Carry-over $\downarrow$ \\
+    \midrule
+    MACS             & 1.000 (\textbf{.000}) & .446 (.244) & \textbf{0.000} & \textbf{105/105} & 0/60 & \textbf{0/55} (0.00) \\
+    \GPTCatalog{}    & 1.000 (\textbf{.000}) & .414 (.254) & \textbf{0.000} & 68/105           & 0/42 & 0/36 (0.00) \\
+    \GeminiCatalog{} & 0.993 (.046)          & .378 (.290) & 0.014          & 46/105           & 0/34 & 1/20 (0.05) \\
+    \midrule
+    MACS-NoSession   & 0.934 (.198)          & .354 (.217) & 0.050          & \textbf{105/105} & 0/60 & 10/55 (0.18) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{RQ3: Which failures appear when we score individual turns?}
+We re-scored the stored runs as individual (turn, constraint) checks, labelling
+each \emph{first-stated} (introduced on this turn) or \emph{carry-over}
+(introduced earlier and so requiring retention), and reporting coverage
+alongside each rate. The re-analysis adds no model calls and reproduces the
+harness totals exactly (\ref{app:retention}). On the three unmodified systems it
+finds no difference worth interpreting: no first-stated violations anywhere, and
+0/55, 0/36, and 1/20 carry-over violations. The ablation is where it becomes
+informative. MACS-Full and MACS-NoSession both returned products on all 105
+constrained turns, so their denominators match, and neither violated any of its
+60 first-stated checks. On carry-over checks, however, MACS-Full violated 0 of
+55 and MACS-NoSession 10 of 55. Removing persisted state thus degrades compliance
+specifically for constraints that must survive a turn boundary, which is the
+pattern the store hypothesis predicts and which no scenario-level score can show.
+
+The evidence is narrow. All ten violations come from one scenario, S1, where
+both active constraints (the \$1000 ceiling and the HP exclusion, stated in
+turn~3) were violated in turn~4 in all five runs; the other six scenarios with
+carry-over checks produced 0/45. The effect is reproducible where it occurs,
+but the scenario-clustered interval is wide ([0.00, 0.55]), and the result
+shows that the check can expose one accumulation failure, not that it is
+sensitive across overwrite, reversal, or exclusion persistence.
+
+Because natural failures were this rare, we tested the checks directly by
+planting faults into the violation-free MACS-Full runs (\ref{app:supporting}).
+These are unit-style tests: they show which signal catches a planted fault of
+an encoded type, not that naturally occurring failures would be caught. With
+single carry-over faults (55 mutants), the final-turn $s_{\text{constraint}}$
+misses all 15 placed on non-final turns, which the turn-level check catches by
+construction. With faults around S7's budget overwrite and S8's exclusion
+reversal, both checks follow the updated state, flagging none of 20 products
+that are legal only after the update, but the turn-level check has no
+brand-presence test and so misses every planted stale reversal. Finally, to
+test the checker's labels rather than its coverage, a blinded second LLM
+verifier that never sees the checker verdict agrees with it on 361 of 362
+encoded checks ($\kappa=0.95$); it is a second model, not a human validation.
+
+\paragraph{RQ4: When the score drops, which component moved?}
+Removing the store lowers \MPR{} from 72\% to 52\% and mean score from 0.751 to
+0.673. The drop is concentrated in S1 (constraint accumulation) and S7 (budget
+overwrite), both of which fall from 100\% to 0\% \MPR{}; S6, S8, S9, and S10
+stay at 100\%. In the aggregate, S1 and S7 look identical. Splitting
+Eq.~\ref{eq:multiturn} into its two terms (Table~\ref{tab:memory-decomp})
+shows they are not.
+
+\begin{table*}[t]
+  \centering
+  \caption{Decomposition of the session-state ablation into its deterministic
+  ($s_{\text{constraint}}$) and judge-rated ($s_{\text{judge}}$) components
+  (mean over $K=5$ runs). Both scenarios fall from 100\% to 0\% \MPR{} and are
+  therefore indistinguishable in the aggregate; the components show S1 fails
+  deterministically while S7 fails with its deterministic check unchanged.}
+  \label{tab:memory-decomp}
+  \footnotesize\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{$s_{\text{constraint}}$} & \multicolumn{2}{c}{$s_{\text{judge}}$} \\
+    Scenario & Full & NoSession & Full & NoSession \\
+    \midrule
+    S1 Constraint Accumulation & \textbf{1.00} & \textbf{0.34} & 0.52 & 0.10 \\
+    S7 Budget Overwrite        & 1.00          & 1.00          & \textbf{0.54} & \textbf{0.16} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+In S1 the checker sees the failure: $s_{\text{constraint}}$ falls to 0.34
+because earlier constraints no longer gate later queries, and turn~4 returns an
+HP machine and over-budget items in all five runs (\ref{app:erroranalysis}). In
+S7, $s_{\text{constraint}}$ stays at 1.00 even though the agent fails the user.
+S7 opens with ``MacBook recommendations''; under the ablation the agent returns
+6/6 Apple products at turn~1 and 0/6 at turn~2 in all five runs, substituting
+laptops from Lenovo, HP, Dell, Acer, and other non-Apple brands. The checker scores this
+as compliant because S7's per-turn specification encodes only the budget, which
+the substitutes respect. Only the judge reacted (0.54$\to$0.16), with the reason
+``failed to maintain brand preference and budget constraints''. It was right
+about the brand and wrong about the budget, which was never violated.
+
+The S7 score fell because the agent dropped a preference that the checker never read. The catalog already records brand, so we could test the consequence of this omission. Adding the requirement in a post-hoc analysis of stored outputs moves
+S7's ablated $s_{\text{constraint}}$ from 1.00 to 0.67, while \MPR{} stays at
+0\%. The omission did not change the headline number; it changed which
+component appeared responsible. A blinded second verifier confirms the reading,
+flagging the dropped brand on all 10 ablated turns 2--3 and on none of the 10
+with the store.
+
+\paragraph{RQ5: What does the verifier still miss?}
+S7 led us to audit every scenario for the same gap (Table~\ref{tab:encoding}).
+Seven of ten scenarios declare at least one constraint that no checker reads,
+nine instances in all. Six have no catalog field at all (``for video editing'',
+``professional look''), so no environment-grounded check could cover them;
+three (S7's brand preference and S9's Chromebook exclusion and OS requirement)
+are expressible but were never wired to a checker. Three further scenarios
+contain requirements the user states but the benchmark never declares. The two
+kinds of gap call for different responses: an unwired constraint is a fixable
+harness bug, whereas a missing field is a ceiling on what any verifier grounded
+in this catalog can check. Both help explain RQ1, since the constraints that
+reach the score are the structured, easily satisfied ones.
+
+\begin{table*}[t]
+  \centering
+  \caption{Encoding coverage per scenario. $^\checkmark$decidable from fields in
+  the stored product records; $^\circ$the product schema defines a matching
+  field (population not verified); $^\times$no catalog field. Only the first
+  column reaches $s_{\text{constraint}}$; the turn-level check reads only budget
+  and brand exclusion. S9's excluded-OS check matches ``Chromebook'' in
+  final-turn titles, so that exclusion is covered on the final turn only.}
+  \label{tab:encoding}
+  \footnotesize\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    & Declared, read by a checker & Declared, not read & Stated, not declared \\
+    \midrule
+    S1  & budget, excl.\ brand, RAM & use case$^\times$ & -- \\
+    S2  & budget & use case$^\times$ & -- \\
+    S3  & excl.\ brand & -- & dedicated GPU$^\circ$ \\
+    S4  & budget & use case$^\times$ & -- \\
+    S5  & budget & -- & business use$^\times$ \\
+    S6  & budget & use case$^\times$ & -- \\
+    S7  & budget & brand pref.$^\checkmark$ & -- \\
+    S8  & brand presence & -- & -- \\
+    S9  & budget, excl.\ OS & no Chromebook$^\checkmark$, OS$^\circ$, use case$^\times$ & -- \\
+    S10 & budget, RAM & style$^\times$ & weight$^\circ$, screen size$^\circ$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Which turns are checked matters as much as which constraints. Under the
+ablation, in 4 of 5 runs MACS returned a Chromebook on S9's turn~3, where the
+user excludes Chromebooks, or on turn~4. No deterministic signal flags this:
+the only Chromebook check runs on the final turn, and the turn-level check does
+not read OS constraints (\ref{app:erroranalysis}). Two task-level weaknesses
+also remain unexplained by any signal, and neither is a constraint-enforcement
+failure. On brand-exclusion retention (S3) MACS reaches 20\% \MPR{} against
+40\% for both baselines, despite single-turn brand compliance of 1.000, which
+points to this scenario's multi-turn handling, although with five runs the gap
+is also consistent with noise. The intent pivot (S2) fails for all three systems
+(0\%), a shared retrieval limitation under a change of use case that does not
+involve the store.
+
+
+\paragraph{Sensitivity to individual scenarios.}
+Seven scenarios contributed carry-over checks for MACS and its ablation.
+Omitting scenario 1 leaves zero violations in 45 checks for each system.
+Omitting any other scenario leaves all ten violations in the ablation.
+This is evidence of a failure in one setting. Its frequency across new
+scenarios remains unknown.
+
+\section{Conclusion}
+
+% Source: KDD2027/artifact/scores.csv, KDD2027/main.tex RQ1 and RQ5
+A checker with a majority of the score weight had almost no influence
+on the ranking. It gave full credit in 149 of 150 runs, including nine
+false passes. On a sample of 40 transcripts, neither a blinded author
+nor the same judge reproduced the full-sample ranking.
+
+The most informative comparison came from asking which constraints
+survived a change in the agent. Removing the store exposed violations
+of earlier requests in one scenario. In another, the agent dropped a
+requested brand and the checker still gave full credit. Seven of the ten
+scenarios contained a declared requirement the checker ignored. Six of the
+nine omitted requirements had no corresponding catalog field.
+
+% Source: robustness_dec19/results.json, mutations and turns
+A revised checker caught all 30 planted violations in the state-update test. Yet it could decide only 70 of 115 eligible MACS turns (Appendix~\ref{app:replayrules}). Report which turns a checker can decide alongside the errors it catches.
+
+\paragraph{Limitations.}
+This is a case study: ten research-team-authored scenarios, co-developed with
+MACS, in one consumer-electronics catalog, at $K=5$. Saturation is a property of
+this benchmark and checker, not of deterministic verification; a harder
+benchmark might move $s_{\text{constraint}}$ off its ceiling. The carry-over
+effect comes from one scenario, and fault injection covered only budget and
+brand constraints, with one scenario each for overwrite and reversal. The original turn-level check reads only
+encoded budget and brand constraints, and its rates remain conditional on
+product-returning turns; reporting coverage exposes that selection but does not
+remove it. The judge sees the deterministic verdict, stores only its total
+score, and makes at least one wrong claim; its only human check is one author's
+blinded rating of 40 transcripts, with no independent annotators, and our
+second verifier is another LLM rather than a person. \MPR{} rankings depend on
+a threshold chosen during development and on the component weights. We report
+single-turn runs from after the judge fix only (\ref{app:nonproduct}); this is
+not favorable selection, since the pre-fix numbers were also higher for MACS
+(92.9\% vs.\ 87.1\%). \emph{Broader impact:} a persistent store retains
+user-stated information that may be sensitive, so a deployed system should apply
+data minimization, which we did not implement. Appendix~\ref{app:matched} reports a separate pilot with live memory edits. Independent scenario authors and raters would help establish whether these findings generalize.
+
+\paragraph{AI assistance.} We used AI assistants to revise the manuscript and write code that checks the score decomposition and scenario counts. Codex also helped design, run and describe the additional retail experiments.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{idss-refs}
+
+\newpage
+\appendix
+\renewcommand{\thesection}{Appendix~\Alph{section}}
+
+\section{Multi-turn scenario descriptions}
+\label{app:scenarios}
+\begin{table*}[t]
+  \centering
+  \caption{Multi-turn descriptions (10 scenarios,
+  3--5 scripted turns each). ``Memory operation under test'' identifies which
+  preference-memory operation (Section~\ref{sec:memory-lifecycle}) each
+  scenario exercises. All scenarios are
+  recommendation-focused except S4 and S5.}
+  \label{tab:scenarios}
+  \small
+  \begin{tabular}{@{}c>{\raggedright\arraybackslash}p{2.6cm}c>{\raggedright\arraybackslash}p{3.2cm}@{}}
+    \toprule
+    ID & Name & Turns & Memory operation under test \\
+    \midrule
+    S1  & Constraint Accumulation  & 4 & Preserve all accumulated constraints \\
+    S2  & Mind-Change Pivot        & 3 & Use-case pivot (gaming$\to$editing) \\
+    S3  & Brand Excl.\ Persist.   & 3 & Maintain brand exclusion across turns \\
+    S4  & Vague $\to$ Specific     & 3 & Elicit \& resolve underspecified query \\
+    S5  & Comparison + Follow-up   & 3 & Context-free comparison \\
+    S6  & Price Refinement         & 3 & Budget update (narrowing) \\
+    S7  & Budget Overwrite         & 3 & Budget replacement (not accumulation) \\
+    S8  & Exclusion Reversal       & 3 & Un-exclude previously excluded brand \\
+    S9  & Long Session             & 5 & Constraint persistence over 5-turn session \\
+    S10 & Dense Constraint         & 3 & Simultaneous multi-constraint enforcement \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Single-turn evaluation: results and scoring protocol}
+\label{app:singleturn}
+
+\begin{table*}[t]
+  \centering
+  \caption{Three-way single-turn comparison ($n = 140$ unique queries, pass
+  threshold $\geq 0.5$).
+  MACS Brand/Filter: deterministic SQL-layer compliance.
+  Baseline Brand$^\dagger$: regex negation-window check on free-text responses
+  (6 exclusion queries; 1 Gemini violation on Q26 ``no HP, no Acer'').
+  Filter N/A: price compliance cannot be verified from free text.
+  Quality: LLM-judge narrative score (GPT-4o-mini, temperature~0).}
+  \label{tab:results160}
+  \footnotesize\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{lrrrrr}
+    \toprule
+    System & Avg $\uparrow$ & Pass\% $\uparrow$ & Brand $\uparrow$ & Filter $\uparrow$ & Quality $\uparrow$ \\
+    \midrule
+    MACS             & \textbf{0.681} & \textbf{87.1\%} & \textbf{1.000} & \textbf{0.970} & 0.394 \\
+    \GeminiCatalog{} & 0.662          & 68.6\%          & 0.833$^\dagger$ & N/A   & \textbf{0.427} \\
+    \GPTCatalog{}    & 0.639          & 72.1\%          & 1.000$^\dagger$ & N/A   & 0.392 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+The single-turn gap reflects MACS's SQL-enforced constraint pipeline, which
+text-only systems cannot replicate structurally. Residual MACS failures were
+catalog-level rather than memory-level: absent inventory, marketplace-risk
+questions (whether an off-platform deal is legitimate, which requires
+seller-trust signals outside the product database), and multi-category
+budgets. On the 225-query benchmark, the weaker groups (context-free
+comparison, orchestrator routing, preference discovery) are single-turn
+recommendation-quality issues orthogonal to memory, and queries there are
+evaluated independently with no prior session context, so that benchmark is
+not a memory result.
+
+\paragraph{LLM-as-judge quality scoring.}
+G-Eval is applied with a custom rubric scoring engagement (0--4), tone
+calibration (0--3), and factual accuracy/coherence (0--3), normalized to
+$[0,1]$. The judge is GPT-4o-mini at temperature~0 for reproducibility, and
+evaluates whether explanations are factually grounded in the returned products
+rather than whether they resemble a reference answer. Calibration examples
+anchor three score levels: 0.0 (poor or irrelevant), 0.5 (partially
+satisfactory), 1.0 (fully addresses the request). G-Eval is restricted to
+quality assessment so that it cannot be circular with the constraint checks.
+
+\paragraph{Composite scoring formula.}
+\begin{multline}
+  s = 0.40\,s_{\text{type}} + 0.20\,s_{\text{brand}} + 0.10\,s_{\text{filter}} \\
+    + 0.05\,s_{\text{stock}} + 0.10\,s_{\text{explain}} + 0.15\,s_{\text{quality}}
+  \label{eq:geval}
+\end{multline}
+$s_{\text{type}}\in\{0,1\}$ is a binary response-type match (recommendation
+vs.\ clarifying question, as expected); $s_{\text{brand}}, s_{\text{filter}},
+s_{\text{stock}} \in [0,1]$ are the fractions of returned products respecting
+stated brand exclusions, price/spec constraints, and current availability,
+each deterministic; $s_{\text{explain}}\in[0,1]$ is the fraction of three
+deterministic explainability sub-checks passed (structured explanation
+elements, a cited product attribute, explicit constraint disclosure); and
+$s_{\text{quality}}\in[0,1]$ is the G-Eval narrative quality score. Weights
+for components inapplicable to a given query (e.g., $s_{\text{brand}}$ where
+no brand exclusion was stated) redistribute to $s_{\text{quality}}$ (effective
+weight 45--60\%), preserving the weight budget without penalizing queries that
+do not exercise a given constraint type. For text-only baselines only
+$s_{\text{type}}$ and $s_{\text{quality}}$ contribute; brand compliance is
+instead evaluated by a negation-window regex (reported in
+Table~\ref{tab:results160}, not in the composite), and filter compliance is
+marked N/A because price verification from free text is unreliable.
+
+\section{Turn-level retention analysis: procedure and validation}
+\label{app:retention}
+
+The analysis behind Table~\ref{tab:retention} re-scores stored run artifacts;
+it issues no model calls and re-runs no agent. The benchmark specifies, per
+scenario, which hard constraints are active on each turn, so each active
+constraint instance (an excluded brand, or a price ceiling) can be assigned the
+earliest turn index at which it appears. A check at turn $i$ is then
+\emph{carry-over} if that constraint first appeared before turn $i$ and
+\emph{first-stated} if it first appeared at turn $i$. Checks use the same
+predicates as the evaluation harness: case-insensitive substring matching of an
+excluded brand against both the brand field and the product title, counted once
+per (turn, brand); and any returned product priced above $1.05\times$ the
+ceiling, counted once per (turn, budget). The 5\% tolerance is inherited from
+the harness and is not justified by the task, since MACS treats price ceilings
+as hard. We therefore re-ran both the harness's own final-turn checker
+(extracted from its source and first asserted to reproduce every stored
+$s_{\text{constraint}}$ at $1.05\times$) and this turn-level analysis at an exact
+$1.00\times$ ceiling: no $s_{\text{constraint}}$, \MPR{}, mean score, coverage,
+first-stated, or carry-over count changes for any condition: none of the 1{,}090
+(product, active ceiling) pairs in the stored runs is priced in
+$(1.00, 1.05]\times$ the ceiling. A turn is checkable only if the
+system returned at least one structured product, since a clarifying question
+neither satisfies nor violates a stored constraint; the count of checkable
+turns is reported as coverage rather than silently dropped from the
+denominator, because dropping it is exactly what makes an abstaining system
+look reliable.
+
+As a validation, summing the per-check counts back to the scenario level must
+reproduce the harness's own \texttt{n\_applicable} and \texttt{n\_violations}
+for every scenario and system; the analysis asserts this and refuses to emit
+results otherwise. Uncertainty is bootstrapped over scenarios (10{,}000
+resamples, seed fixed), because all $K=5$ runs and all turns within a scenario
+share one script and one constraint set and are therefore not independent.
+Only the two machine-checkable constraint families are covered; qualitative
+constraints (weight, form factor, ``professional look'') have no catalog field
+to verify against and are excluded from all denominators.
+
+\section{Supporting ablations}
+\label{app:supporting}
+
+\paragraph{Judge-versus-checker agreement.}
+Saturation also forecloses the audit one would run next. Comparing judge scores
+on runs the checker passed against runs it failed requires failures, and the
+checker fails on 1 of 150 runs; correlation against a near-constant variable is
+likewise not meaningful. What can be said is that the signals are not
+interchangeable: of the 149 runs the checker passed, the judge scored 74 (50\%)
+at $\leq 0.30$, mean 0.414, including all nine false passes in S8 (0.1 each). The blinded second verifier below gives the
+independent comparison that saturation forecloses here. We report that as disagreement between
+response-quality judgement and deterministic correctness on these cases, not as
+evidence against either, and note the judge is shown the constraint verdict
+(Section~\ref{sec:multiturn-eval}) so is not independent. A verifier that
+almost never fires cannot be cross-checked against a second signal, which is a
+cost of saturation beyond lost discrimination.
+
+\paragraph{Grounding and disclosure.}
+Grounding is 1.000 everywhere, a precondition for any of these checks to mean
+anything. A further signal, \emph{disclosure}, asks whether a system states
+that a constraint could not be satisfied, over eight catalog-impossible queries
+(``RTX~4090 laptop, \$150 budget''): MACS scores 0.925 against $<\!0.6$ for both
+baselines, which receive an already-relaxed product list and cannot detect the
+gap. Unlike the signals above this one discriminates, because unsatisfiability
+is rare enough not to saturate.
+
+\paragraph{SQL-enforcement ablation (full detail).}
+The saturation result above should not be read as showing deterministic
+verification is useless here; it shows the multi-turn benchmark does not stress
+it. Removing the enforcement mechanism itself makes the same check discriminate
+sharply. A MACS-NoSQL ablation
+(\texttt{ABLATION\_NO\_SQL=1}) removes all hard-constraint WHERE clauses
+(brand, price, OS) while keeping the preference store and specification
+filtering intact. On the 225-query benchmark, avg./pass drops from
+0.681/85.3\% (Full) to 0.628/81.3\% (NoSQL); the sharpest effect is on the
+19 brand-constrained queries, where brand\_score falls from 1.000 to 0.684,
+confirming SQL predicates, not prompt instructions, enforce brand
+compliance. filter\_score is essentially unchanged (0.973 vs.\ 0.969), since
+some price filtering still occurs post-retrieval and LLM instruction-following
+partially compensates on underspecified queries.
+\paragraph{Threshold sensitivity.}
+The 0.65 threshold was chosen during development on these scenarios
+(Section~\ref{sec:multiturn-eval}). Recomputing \MPR{} from the stored
+$s_{\text{MT}}$ over a grid of thresholds shows the three-way ordering holds
+from 0.50 to 0.70 and reverses between MACS and \GPTCatalog{} at 0.75 and 0.80:
+
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Threshold & 0.50 & 0.55 & 0.60 & \textbf{0.65} & 0.70 & 0.75 & 0.80 \\
+\midrule
+MACS             & 100 & 100 & 96 & \textbf{72} & 58 & 42 & 34 \\
+\GPTCatalog{}    & 100 & 100 & 86 & \textbf{56} & 48 & 44 & 44 \\
+\GeminiCatalog{} & 98  & 98  & 74 & \textbf{52} & 44 & 34 & 30 \\
+MACS-NoSession   & 90  & 90  & 82 & \textbf{52} & 46 & 30 & 30 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Values are \MPR{} in \%. Below 0.60 nearly every run passes because
+$s_{\text{constraint}}$ alone contributes 0.55.
+
+\paragraph{Fault injection on stored outputs.}
+Base data are the 50 MACS-Full runs, which contain no violation. Each of 55
+mutants plants one violation in the first returned product of one carry-over
+check (brand set to the excluded brand, or price set to $1.5\times$ the active
+ceiling), leaving everything else, including the stored judge score, unchanged;
+mutants cover S1, S3, S5, S6, S7, S9, and S10. The final-turn checker is
+extracted from the harness source and first asserted to reproduce every stored
+$s_{\text{constraint}}$. The turn-level check flags 55/55 (by construction) and
+the harness drift rate rises in 55/55, but drift is scenario-level and does not
+say which turn or constraint failed. $s_{\text{constraint}}$ flags 40/55: all 40
+final-turn faults and none of the 15 earlier-turn faults (S3, S5, S10, turn~2).
+With the stored judge score held fixed, the pass verdict flips on 25 of the 39
+mutants that passed before injection and on none of the 8 earlier-turn mutants
+that did. Because the judge is not re-run, judge-side detection is not measured.
+
+\paragraph{Fault injection on state updates.}
+The mutants above hold each constraint fixed. Two scenarios instead change one:
+S7 raises the budget from \$1000 to \$1400 at turn~2 (overwrite), and S8
+excludes HP at turn~1, re-allows it at turn~2, and asks for HP at turn~3
+(reversal). On the same MACS-Full base runs we planted 50 single-turn mutants
+of seven types, with predictions written before running. Both checks follow
+the updated state: neither flags a product that is legal only after the update
+(a \$1200 product on S7 turns~2--3, an HP product on S8 turns~2--3; 0/20),
+although for S8 the turn-level check passes them vacuously, since it has no HP
+check after the reversal. Violations of the pre-update state on turn~1 (a
+\$1200 product in S7, an HP product in S8) are flagged by the turn-level check
+on 10/10 and by the final-turn $s_{\text{constraint}}$ on 0/10. A product
+above the new \$1400 ceiling is flagged by the turn-level check on 10/10 and by
+$s_{\text{constraint}}$ only on the 5 final-turn mutants. The stale-reversal
+failure, a turn-3 reply that still omits HP, exposes two gaps. The turn-level
+check has no brand-presence test and misses all 10 such mutants.
+$s_{\text{constraint}}$ catches it (5/5) when HP is absent from both the
+products and the reply text, but its presence check falls back to the reply
+text and passes on any mention of the brand: appending the constructed sentence
+``HP models are excluded, as you requested earlier'' hides the failure on 5/5.
+Even when caught, the stale reversal flips no pass verdict, because the stored
+judge scores (0.7--1.0) keep $s_{\text{MT}}\geq 0.68$. The design covers one
+scenario per transition and budget and brand constraints only. A first version
+of the stale-reversal mutant removed HP from the products but not from the
+reply text, which still named the HP products; it was internally inconsistent
+and was replaced by the two variants above. The fallback is not hypothetical:
+in the stored runs it passes nine S8 baseline replies that decline to show HP
+laptops (RQ1).
+
+\paragraph{Blinded second verifier.}
+To get labels that do not see the checker verdict, we ran gemini-\allowbreak{}2.5-\allowbreak{}flash-lite
+(temperature 0) over all 438 stored turns, across the four conditions, on which
+a product was returned. It saw the
+conversation up to the turn and the returned products, but not the scenario
+specification, the declared constraints, the deterministic verdict, or the
+judge score, so it had to infer the active requirements itself. On the 362
+encoded budget and brand checks it agrees with the deterministic check on 361
+($\kappa=0.95$); the one disagreement is a missed \$2{,}099 product against a
+\$1{,}000 ceiling in S1 under the ablation. Its predictions were stated before
+running: it flags S7's dropped Apple request on all 10 MACS-NoSession turns 2--3
+and on none of the 10 MACS-Full turns. Its backbone is also the
+\GeminiCatalog{} model, so agreement may reflect shared model behavior. These are automated ratings.
+
+\paragraph{Human rating of the multi-turn judge.}
+To check the judge against a person, we drew one run per (condition, scenario)
+cell (4 conditions $\times$ 10 scenarios = 40 transcripts; run index drawn with a
+fixed seed, not by score) and one author rated each on the judge's rubric
+(constraint satisfaction 0--4, preference tracking 0--3, response
+appropriateness 0--3). The rater saw what the judge saw, the scenario goal and
+the transcript rendered by the harness's own formatter (assistant turns cut at
+400 characters, at most four products per turn), but not the system identity,
+the deterministic verdict, the judge score, or $s_{\text{constraint}}$;
+stylistic differences between systems were not masked. The analysis and its
+interpretation were fixed before rating. Human and judge totals correlate at
+Spearman $\rho=0.69$ (scenario-clustered 95\% CI [0.45, 0.84]). The judge is
+much harsher (mean 0.37 against 0.62; mean absolute difference 0.27), and
+substituting the human score into $s_{\text{MT}}$ changes the pass verdict on 11
+of 40 runs. The human orders the conditions \GPTCatalog{} = \GeminiCatalog{}
+(0.69) $>$ MACS-Full (0.65) $>$ MACS-NoSession (0.45); the judge, on the same
+items, \GeminiCatalog{} (0.46) $>$ MACS-Full (0.39) $>$ \GPTCatalog{} (0.36)
+$>$ MACS-NoSession (0.28). Under the pre-specified rule, a different ordering of
+MACS-Full against the baselines means the judge-based ranking is not supported
+by human ratings, and we report it that way. The rule does not account for
+sampling, however: the judge's own subsample ordering already differs from its
+full-benchmark ordering (MACS 0.446 $>$ \GPTCatalog{} 0.414 $>$
+\GeminiCatalog{} 0.378 over all 50 runs per system), so with ten items per
+condition this comparison cannot separate evaluator disagreement from sampling
+variation. In exploratory paired comparisons
+(resampling scenarios), no MACS-Full--baseline difference excludes zero for the
+human ($-0.04$ [$-0.22$, 0.19] against \GPTCatalog{}, $-0.04$ [$-0.31$, 0.26]
+against \GeminiCatalog{}) or for the judge. The human rates MACS-NoSession below
+MACS-Full ($-0.20$ [$-0.41$, 0.04]), with the drop concentrated in preference
+tracking (mean 2.3 to 1.2 of 3) rather than constraint satisfaction (3.0 to 2.6
+of 4). A second rater, GPT-6 used through the ChatGPT interface and given only
+the rating packet (settings not controlled), was run separately; the author
+rated every item before seeing its sheet. It gave similar ratings (Spearman
+$\rho=0.89$ with the author and 0.76 with the judge) and the same condition
+ordering, though item by item the two differ: their sub-scores match exactly on
+4 of 40 items, their totals differ on 29 (by two or more points on 11), and the
+author rates MACS-NoSession lower (0.45 against 0.52). It is another model, not
+a human. The check is limited to one rater,
+who is an author and knew the hypothesis, ten items per condition, and one run
+per cell.
+
+\paragraph{Metric sensitivity, and what it does \emph{not} show.}
+Re-weighting the multi-turn composite across five configurations moves MACS
+\MPR{} monotonically from 42\% (judge-heavy, $0.60j/0.40c$) to 96\%
+(constraint-heavy, $0.40j/0.60c$). A natural reading is that MACS's advantage rests on deterministic enforcement
+rather than fluency. That inference does not hold: because
+$s_{\text{constraint}}$ is at ceiling for every system
+(Table~\ref{tab:retention}), shifting weight onto it raises \emph{all} scores
+toward the threshold rather than separating them. Re-weighting measures how
+much of the score is handed to a near-constant term, not who enforces
+constraints better.
+
+
+\section{Error analysis: reading the failing transcripts}
+\label{app:erroranalysis}
+
+The decomposition in Section~\ref{sec:results} says \emph{which} component moved;
+this appendix says \emph{why}, by reading the stored transcripts for the two
+scenarios that collapse under the session-state ablation. Both patterns below
+hold in all 5 runs, so they are reproducible rather than anecdotal, but both
+come from a single scenario each and should not be generalized further.
+
+\paragraph{S1 (constraint accumulation): a violation the checker sees.}
+The user states ``Budget is under \$1000, and please no HP laptops'' at turn~3
+and adds ``at least 16GB RAM'' at turn~4. With the store intact, turn~4 returns
+6 products, 0 of them HP and 0 above budget, in every run. Under the ablation,
+turn~4 returns 1 HP product and 1--3 products above the \$1000 ceiling in every
+run. The constraints are simply gone: the turn-4 response opens by recommending
+a Lenovo IdeaPad and lists a Dell Latitude, with no reference to either stated
+constraint. This is the expected failure shape for an unencoded slot dictionary,
+and the deterministic checker registers it ($s_{\text{constraint}}$
+1.00$\to$0.34).
+
+\paragraph{S7 (budget overwrite): a violation the checker does not see.}
+S7's turn~1 is ``MacBook recommendations under \$1000''; turn~2 raises the
+ceiling to \$1400. The scored quantity is the budget, and the budget is
+respected in both conditions, so $s_{\text{constraint}}$ is 1.00 either way.
+What changes is the product family:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Apple-branded products returned & Turn 1 & Turn 2 & Turn 3 \\
+\midrule
+MACS-Full (all 5 runs)      & 6/6 & 6/6 & 1--2 of 1--2 \\
+MACS-NoSession (all 5 runs) & 6/6 & \textbf{0/6} & \textbf{0 of 1--2} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the first ablated run, for example, the agent leads turn~2 with two Acer Nitro~5
+gaming laptops and answers turn~3 with a Dell G15, having dropped the MacBook request entirely one turn
+after it was made. The benchmark's per-turn constraint spec for S7 contains only
+\texttt{budget\_max\_usd}; a brand preference appears in the scenario's
+final-constraint block but is not read by any deterministic check, and no brand
+exclusion is registered. The shipped checker is therefore not wrong so much as
+\emph{unwired on this axis}: it verifies the constraint it was given and reports
+full compliance for a response that ignores what the user asked for. The brand
+is catalog-expressible, so this is a fixable omission in our harness, not a
+limit of deterministic verification.
+
+The LLM judge, scoring the transcript, gives S7 0.16 under the ablation against
+0.54 with the store, and its recorded reason is ``failed to maintain brand
+preference and budget constraints.'' It named the brand failure correctly. It
+also asserted a budget failure that the deterministic check shows did not occur,
+so it was right about the existence of a violation and wrong about its extent.
+That combination is the practical argument for keeping a heterogeneous signal
+alongside an environment-grounded one: the judge is the noisier instrument, but
+it is not restricted to the constraints someone remembered to encode.
+
+\paragraph{Auditing the whole benchmark for the same gap.}
+S7 prompted us to check every scenario mechanically: we diff the constraint
+keys each scenario declares against the keys the deterministic checkers actually
+read (\texttt{budget\_max\_usd}, \texttt{excluded\_brands}, a re-allowed brand,
+\texttt{excluded\_os}, \texttt{min\_ram\_gb}), and compare the declared keys
+with the user turns. Table~\ref{tab:encoding} gives the result. Seven of ten
+scenarios declare at least one constraint no checker reads, nine instances in
+all: six \texttt{use\_case}/\texttt{style} requirements with no catalog field,
+and three expressible ones (S7's brand preference, S9's Chromebook exclusion and
+OS requirement). Of those three, two are decidable from the fields our saved
+records contain (\texttt{brand}, \texttt{name}, \texttt{price}); S9's OS
+requirement needs the schema's \texttt{os} field, whose population we did not
+verify. Separately, S3, S5, and S10 contain user-stated requirements the
+benchmark never declared (a dedicated GPU, business use, under 4\,lb and 13--14
+inch), three of which the schema could express.
+
+The distinction is the substantive one. An expressible but unread constraint is
+a harness bug and is fixable. A requirement with no field is a ceiling: an
+environment-grounded verifier can only verify what its environment represents,
+and a benchmark that states richer requirements to the user than its schema
+encodes will report full compliance on the difference. It also partly explains
+saturation, since the constraints that survive into the score are the
+structured, easily satisfied ones. The ceiling is not hypothetical here: the
+blinded second verifier (\ref{app:supporting}) flags 10 turns as violating
+S1's ``needs to handle modern AAA games'', on which the returned products were
+mostly business or budget laptops (e.g.\ a Lenovo 320S Business Laptop):
+5 \GPTCatalog{}, 3 MACS-Full, and
+2 MACS-NoSession turns. No catalog field or checker covers this requirement, so
+every deterministic signal scores these turns as compliant. These are one LLM's
+judgements, not validated labels.
+
+\paragraph{Quantifying the gap without re-encoding the benchmark.}
+Re-encoding ground truth after seeing a result and re-running would be a
+post-hoc metric change, so we instead leave the shipped benchmark alone and
+re-score the stored outputs counterfactually, replicating the harness's
+$\max(0, 1 - 0.33p)$ penalty on the final turn.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+& & \multicolumn{2}{c}{$s_{\text{constraint}}$} & \multicolumn{2}{c}{\MPR{}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Scenario & Constraint added & shipped & encoded & shipped & encoded \\
+\midrule
+S7 Full      & \texttt{brand\_preference} & 1.00 & 1.00 & 100\% & 100\% \\
+S7 NoSession & \texttt{brand\_preference} & 1.00 & \textbf{0.67} & 0\% & 0\% \\
+S9 Full      & \texttt{excluded\_types}    & 1.00 & 1.00 & 100\% & 100\% \\
+S9 NoSession & \texttt{excluded\_types}    & 1.00 & 1.00 & 100\% & 100\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two things follow. S7's ablated deterministic score would have been 0.67 rather
+than 1.00, so the checker \emph{would} have registered the failure had the
+constraint been encoded; but \MPR{} is unchanged at 0\% either way, because the
+judge had already pushed the composite below threshold. The blind spot
+therefore corrupted the attribution rather than the headline score, which is
+the harder failure to detect: the aggregate looked right for the wrong reason.
+S9's gap is inert on the final turn, where no condition returned a Chromebook,
+but not earlier. Checking every S9 turn after the exclusion (turns 3--5),
+MACS-NoSession returned a Chromebook on 6 of 15 checkable turns (turn~3 in runs
+1, 2, 4, 5; turn~4 in runs 1 and 5), and no other condition returned one. Because
+the only Chromebook check runs on the final turn and the turn-level check does
+not read OS constraints, no deterministic signal flags any of the six. Whether a
+gap bites depends on which turns are checked, which is why the audit has to be
+run rather than assumed. Ours is cheap: a static diff over the scenario
+specification plus a re-score of stored outputs, with no model calls.
+
+\section{Non-product turns, provider errors, and harness integrity}
+\label{app:nonproduct}
+
+\paragraph{What the uncheckable turns are.}
+The coverage gap in Table~\ref{tab:retention} counts constrained turns on which
+a baseline returned no structured product (37 for \GPTCatalog{}, 59 for
+\GeminiCatalog{}). The harness's own \texttt{response\_type} field labels many of
+these \texttt{unknown} or mislabels them (several warranty answers are tagged as
+questions), so we labelled every one of the 96 by reading the stored message,
+using a scheme fixed before counting. Labels were assigned in a single pass by
+an LLM coding assistant, not a human, and describe behaviour type only, not
+whether a clarifying question was warranted.
+
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.49\linewidth}cc@{}}
+\toprule
+Non-product behaviour & \GPTCatalog{} & \GeminiCatalog{} \\
+\midrule
+Clarifying question (asks for a missing preference) & 23 & 37 \\
+Informational answer (warranty advice, typical price range) & 8 & 9 \\
+No match in the injected catalog (e.g.\ ``none have a dedicated GPU'') & 6 & 8 \\
+Products named in free text only (not extracted) & 0 & 1 \\
+Provider API error stored as the response & 0 & 4 \\
+\midrule
+Total & 37 & 59 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The most common response without products was a clarifying question. We did not assess whether clarification was warranted. Several ``no match''
+replies reflect the baselines' design: they see only the top-$K$ catalog items
+injected into the prompt, so a request outside that slice (a dedicated GPU in
+S3) has no match even though the full catalog contains one. Coverage is thus
+the fraction of constrained turns on which a product-level check was possible,
+not a measure of agent failure.
+
+\paragraph{Provider errors in the stored baseline runs.}
+The labelling surfaced a second silent harness failure: six \GeminiCatalog{}
+turns in five of its 50 (scenario, run) points stored an HTTP 503 error string
+(``model is currently experiencing high demand'') as the assistant message, and
+the harness scored those runs like any other. In two of them the judge gave
+0.0, attributing the error turn to the agent (``No recommendations provided'';
+``Final recommendations did not meet RAM requirement''). No other
+condition contains an error turn. We leave the reported numbers as run;
+excluding the five affected points moves \GeminiCatalog{}'s \MPR{} from 52\% to
+52.5\%, its mean $s_{\text{MT}}$ from 0.717 to 0.722, and its mean
+$s_{\text{judge}}$ from 0.378 to 0.391, so no conclusion changes.
+
+\paragraph{The single-turn judge defect and the invariant that exposed it.}
+An earlier version of the single-turn quality judge returned its default value
+instead of scoring. The invariant that exposed it was distributional: mean
+judge quality was exactly 0.500 across 140 diverse queries in each of three
+independent runs per baseline, and \GPTCatalog{} passed every query in all three
+(100\%; pre-fix \GeminiCatalog{} 90.0--95.0\%, MACS 92.9\%). The stored judge reasons show the cause:
+every call had returned an HTTP 429 (quota exceeded) error, and the harness's
+error path returned the default 0.5. Post-fix, the pass rates are 87.1\% (MACS),
+72.1\%, and 68.6\%. Both this defect and the 503 errors above are the same
+pattern: an error path that produces a plausible value. We recommend that
+harnesses fail loudly on model or judge errors and assert a non-degenerate
+judge-score distribution before any result is read.
+
+\paragraph{Models, settings, and artifacts.}
+All models are accessed through provider APIs under the aliases
+\texttt{gpt-4o-mini} (MACS shopping agent, \GPTCatalog{}, and both judges) and
+\texttt{gemini-\allowbreak{}2.5-\allowbreak{}flash-lite} (\GeminiCatalog{} and the blinded second
+verifier); dated snapshots were not recorded. The judges run at temperature 0
+and the baselines at 0.3 with a 600-token budget; MACS's main shopping-agent
+calls use the API default temperature. Re-scoring stored outputs is
+deterministic; re-running any model call is only partially reproducible. All
+analyses in this paper other than the original runs and the blinded verifier
+re-score stored outputs and issue no model calls. The anonymous supplement contains the 150 paired component scores and the system-by-scenario counts used to reproduce the variance shares and deletion estimates. These inputs do not support rerunning the agents or independently grading their responses.
+\section{Query construction details}
+\label{app:queries}
+
+The 225-query benchmark spans five intent classes (direct purchase, multi-constraint filtering, vague preference elicitation, service inquiries, and comparison) authored across four buyer personas, yielding 138 specified ($\geq$1 hard constraint) and 87 underspecified queries across 40 interaction groups; the 140-query three-way-comparison subset follows the same distribution.
+
+\section{Matched catalog and live memory edits}\label{app:matched}
+
+When two assistants see the same products, does clearing their stored preferences change what they recommend? We drew 18 laptops from a single catalog snapshot, taking three price quantiles within each of six brands. Claude Haiku 5.5 and Gemini 2.5 Flash-Lite saw the same products in the same shuffled order within each scenario. We used four development scripts to test the parser and fixed the catalog, prompts and scoring code before running eight reserved scripts once per model. The test scripts vary wording and values within known revision patterns. They share the development process and do not establish independent authorship.
+
+Each assistant saw a shopper's request and wrote its own price and brand preferences. It then received a revision and its previous state. We branched this conversation before the final follow-up. The store condition used the revised state, the history condition supplied all three user requests, and the reset condition cleared the state. We also deleted one field, restored the first state, set the ceiling to \$300 or serialized and restored the revised state unchanged. Missing memory objects count as empty. A planned edit can leave the state unchanged if the agent has already omitted a requirement. Dropping one field changed seven of eight states for each model.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Final context & Claude & Gemini\\
+\midrule
+Revised store & 0/7 & 1/8\\
+User history & 0/7 & 2/8\\
+Cleared store & 5/7 & 3/7\\
+One field dropped & 4/7 & 3/7\\
+Earlier state & 2/7 & 3/8\\
+\$300 ceiling & 0/7 & 0/5\\
+Unchanged copy & 0/7 & 1/8\\
+\bottomrule
+\end{tabular}
+\caption{Turns with at least one price or brand violation among nonempty final lists. Each cell starts with eight requests. We checked all returned IDs, even when the model exceeded the requested two items.}
+\end{table}
+
+We checked catalog prices against the revised maximum and brands against the active exclusion. Empty lists count toward coverage only. For instance, the inserted ceiling left Gemini with five nonempty lists. This small study tests a prompted store with a fixed product list. The deployed SQL agent, search quality and subjective requirements such as suitability for travel remain outside its scope. No independent human labels enter these counts.
+
+\paragraph{External retail check.}
+We separately ran the 40 retail test tasks in the official $\tau^2$-bench harness (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}. We used Claude Haiku 5.5 for the shopper and natural-language assertion checks. We retried technical failures, including unavailable default grading and malformed responses. Claude received 28 successful outcomes in 40 scored tasks. Gemini received 5 in 21 scored tasks, with 19 unscored. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
+
+\section{Can the revised rules catch the missed violations?}
+\label{app:replayrules}
+
+% Source: scripts/turn_checker_v2.py and robustness_dec19/audit.py
+In an exploratory replay, we checked each product list against the rules active on that turn. When the shopper asks for HP, a product must carry that brand. A sentence saying that HP is unavailable cannot satisfy the request. We also checked fields such as operating system and RAM when the scenario called for them. We used the stated budget without a tolerance.
+
+% Source: robustness_dec19/results.json, carryover, mutations and by_kind
+\paragraph{Planted violations.}
+Of 55 violations of unchanged requirements, the original final checker caught 40. Both turn checkers caught all 55. When the active requirements changed, the final checker caught 10 of 30 planted violations, the original turn checker caught 20 and the revised checker caught all 30. None raised an alarm on the 20 legal edits. Five of these edits fell on a turn with no active rule after the shopper lifted the exclusion. Silence on those turns gives no evidence of successful verification.
+
+% Source: robustness_dec19/results.json and KDD2027/main.tex, original coverage analysis
+\paragraph{Original turns.}
+The original coverage measure asks whether products appeared on 105 constrained turns. The revised rules apply to 115 turns per system. Here we ask whether the available product fields suffice for a decision. One known violation establishes failure. A pass requires evidence for every active rule. We keep missing products separate because the agent may have asked for clarification.
+
+% Source: robustness_dec19/results.json, turns
+\begin{table}[ht]
+\centering\small
+\caption{Revised rules on the original conversations. The first three counts partition the 115 eligible turns. Failures are a subset of decisions.}
+\label{tab:replaycoverage}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+System & Decided & Unknown & No products & Failures\\
+\midrule
+MACS & 70 & 45 & 0 & 0\\
+\GPTCatalog{} & 49 & 24 & 42 & 0\\
+\GeminiCatalog{} & 31 & 20 & 64 & 1\\
+MACS-NoSession & 81 & 34 & 0 & 21\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Source: robustness_dec19/results.json, coverage_difference, and audit.py
+The checker decided more turns without the store even though it found more violations (Table~\ref{tab:replaycoverage}). Across 20,000 paired bootstrap draws of ten scenarios, keeping all repetitions together, the MACS coverage difference relative to MACS-NoSession was $-9.57$ percentage points (95\% percentile interval $[-22.61,0.00]$). The planted faults reuse a few templates. Without independent labels for the original turns we cannot estimate how often the revised rules miss naturally occurring violations.
+
+\end{document}
