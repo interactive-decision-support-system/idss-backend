@@ -1349,6 +1349,13 @@ A metered repeat of the development run cost \$0.22. Scaling by call counts, the
 development and held-out runs together cost between \$0.65 and \$0.72, and the
 two post-hoc reruns cost \$0.36.
 
+% Source: extensions_dec20/results.json, pilot.py and revision_check/make_review_packet.py
+\paragraph{When the brand field names the seller.}
+We wrote a second checker from the final price and brand requests and applied it to the frozen recommendations before the patch. It compared the price with the revised limit and searched both the brand field and the product name for the excluded brand. It agreed with the original checker on all 392 product rows, including 25 flags. The rows contained 179 distinct product names after we removed surrounding spaces and ignored case.
+
+% Source: extensions_dec20/results.json, distinct_missed_names and conversations_missed
+Ignoring product names missed three flagged rows across two product names. In each case the brand field read Amazon Renewed while the name identified a Lenovo laptop. Each affected conversation still contained another flagged recommendation, so the conversation verdicts stayed the same. This agreement checks the implementation. Both checkers use the same catalog evidence and can miss the same user needs.
+
 \section{Can the revised rules catch the missed violations?}
 \label{app:replayrules}
 
