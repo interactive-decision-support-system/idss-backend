@@ -1,0 +1,10 @@
+{
+  "tasks": 115,
+  "actions": 36,
+  "clean": 31,
+  "omissions": 35,
+  "exact_flags": 35,
+  "any_change_flags": 27,
+  "eligible_tasks": 26,
+  "excluded": 5
+}

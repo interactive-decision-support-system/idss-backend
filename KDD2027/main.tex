@@ -650,7 +650,7 @@ count under both.}
 \end{table}
 
 The second check used the 40 retail test tasks of the official
-$\tau^2$-bench harness~\cite{Yao2024TauBench}, which tests tool use, not our
+$\tau^2$-bench harness~\cite{barres2025dual}, which tests tool use, not our
 laptop checker. Over three seeds, Claude completed 91 of 120 tasks (28, 32 and
 31 per seed). Gemini completed 16 of the 53 tasks the harness could score; the
 other 67 ended with an error before scoring; in all 48 seed-1 and seed-2 cases
@@ -1282,7 +1282,7 @@ Unchanged copy & 0/7 & 0/7 & 0/7 & 0/7 & 0/7 & 1/8 & 2/8 & 2/8 & 1/8 & 3/8\\
 We checked catalog prices against the revised maximum and brands against the active exclusion. Empty lists count toward coverage only; the inserted ceiling, for instance, often left Gemini with no product under \$300. In the original repetition, the two Gemini lists that break the strict limit but not the 5\% tolerance (revised memory and unchanged copy) both came from one script in which Gemini returned seven laptops instead of two. This small study tests a prompted store with a fixed product list. The deployed SQL agent, search quality and subjective requirements such as suitability for travel remain outside its scope. No independent human labels enter these counts.
 
 \paragraph{External retail check.}
-We ran the 40 retail test tasks in the official $\tau^2$-bench harness (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}, with three seeds. Claude Haiku 5.5 played the shopper and graded the natural-language assertions for both agents. A model call that returned an empty message was retried once; a second empty message ended the task without a score. For seed 0 we also reran tasks that had stopped on technical failures (unavailable default grading and malformed grader output); seeds 1 and 2 had no such failures and were not rerun. Claude completed 28, 32 and 31 of 40 tasks. Gemini completed 5 of 21, 5 of 15 and 6 of 17 scored tasks; the other 19, 25 and 23 tasks ended without a score. For seeds 1 and 2 the runner recorded the reason, and every case was two empty replies in a row. For seed 0 it recorded only the error type, which that runner raises both for two empty replies and for a request above its size limit. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
+We ran the 40 retail test tasks in the official $\tau^2$-bench harness~\cite{barres2025dual} (revision \texttt{baea2cf}), a successor to $\tau$-Bench~\cite{Yao2024TauBench}, with three seeds. Claude Haiku 5.5 played the shopper and graded the natural-language assertions for both agents. A model call that returned an empty message was retried once; a second empty message ended the task without a score. For seed 0 we also reran tasks that had stopped on technical failures (unavailable default grading and malformed grader output); seeds 1 and 2 had no such failures and were not rerun. Claude completed 28, 32 and 31 of 40 tasks. Gemini completed 5 of 21, 5 of 15 and 6 of 17 scored tasks; the other 19, 25 and 23 tasks ended without a score. For seeds 1 and 2 the runner recorded the reason, and every case was two empty replies in a row. For seed 0 it recorded only the error type, which that runner raises both for two empty replies and for a request above its size limit. These incomplete data cannot support a provider ranking. The harness tests retail tool use and does not directly validate the laptop checker.
 
 \section{Live held-out run of the original harness}\label{app:live}
 % Source: KDD2027/revision_check/prespec_live_run.md (protocol and freeze record),
@@ -1391,4 +1391,5 @@ System & Decided & Unknown & No products & Failures\\
 % Source: robustness_dec19/results.json, coverage_difference, and audit.py
 The checker decided more turns without the store even though it found more violations (Table~\ref{tab:replaycoverage}). Across 20,000 paired bootstrap draws of ten scenarios, keeping all repetitions together, the \Sys{} coverage difference relative to \Sys{}-NoSession was $-9.57$ percentage points (95\% percentile interval $[-22.61,0.00]$). The planted faults reuse a few templates. Without independent labels for the original turns we cannot estimate how often the revised rules miss naturally occurring violations.
 
+\input{roundtwo}
 \end{document}

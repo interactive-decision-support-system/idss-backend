@@ -1,0 +1,9 @@
+\section{Can a partial exchange pass a weak check?}
+% Source: round2/exchange.py and result.json
+A shopper who asks to exchange two items can receive only one replacement even though the order has changed. We tested this failure on reference actions from the original retail $\tau$-Bench \cite{Yao2024TauBench}, separately from the live $\tau^2$-Bench runs \cite{barres2025dual}.
+
+% Source: round2/result.json
+The 115 test tasks contained 36 delivered-order exchange actions. We required a delivered order, distinct original item IDs and an available, different variant in the same product family for each requested exchange. We retained 31 actions from 26 tasks. Starting from the supplied order for each action, we computed the expected multiset of item IDs, then omitted one replacement at a time.
+
+% Source: round2/result.json
+Checking whether the order changed at all caught 27 of 35 omissions. Comparing the resulting items with the full reference caught all 35 by construction. The eight missed omissions show what a check for any change overlooks when one action covers multiple items. This replay assumes the requested replacements are known. It measures neither the ability to infer intent from dialogue nor the frequency of errors among shoppers.
