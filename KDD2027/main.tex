@@ -686,15 +686,13 @@ on the ranking. It gave full credit in 149 of 150 runs, including nine
 false passes. On a sample of 40 transcripts, neither a blinded author
 nor the same judge reproduced the full-sample ranking.
 
-The most informative comparison came from asking which constraints
-survived a change in the agent. Removing the store exposed violations
+Removing the store exposed violations
 of earlier requests in one scenario. In another, the agent dropped a
 requested brand and the checker still gave full credit. Seven of the ten
 scenarios contained a declared requirement the checker ignored. Six of the
 nine omitted requirements had no corresponding catalog field.
 % Restored verbatim from the NeurIPS camera-ready (neurips_submission.tex, Conclusion).
-We do not claim these numbers transfer to other agents or domains. We do claim
-the failure modes follow from how each signal is defined.
+A benchmark that omits a requested attribute can reward an agent even when every recommendation violates that request. The frequency of these omissions depends on the catalog and the scenarios.
 
 % Source: robustness_dec19/results.json, mutations and turns
 In a replay of the original outputs with planted faults, the revised checker caught all 30 violations in the state-update test. Yet it could decide only 70 of 115 eligible \Sys{} turns (\ref{app:replayrules}). Report which turns a checker can decide alongside the errors it catches.
@@ -1352,7 +1350,10 @@ Ignoring product names missed three flagged rows across two product names. In ea
 
 % Source: api_review/outcomes.json
 \paragraph{Can a language model reproduce the flags?}
-We gave GPT-5.4 Nano the three ordered requests and one product's title, brand and price. We hid the system and prior verdict, restricted the task to the active price and manufacturer rules, and allowed abstention. Across eight scripts, identical inputs shared a judgment (264 distinct prompts for 392 product rows). Nano abstained on 27 rows, including two checker flags. On the remaining 365, both flagged 12 and passed 302 (314/365 agreement, 86.0\%). Nano alone flagged 40. The checker alone flagged 11, ten of them on script H2, where the shopper lowered the budget while retaining a brand exclusion. These counts measure agreement on repeated product rows. Independent human labels are needed to assign errors.
+GPT-5.4 Nano saw the three requests in order and each product's title, brand and price. We hid the system and checker verdict. Nano judged only active price and brand rules, reusing judgments for identical inputs (264 distinct prompts across 392 rows and eight scripts). It abstained on 27 rows, including two checker flags. On the other 365 rows, both checks flagged 12 and passed 302 (86.0\% agreement). Nano alone flagged 40. Ten of the 11 checker-only flags came from H2, where the shopper lowered the budget but kept a brand exclusion.
+
+% Source: api_review/sensitivity.py and outcomes.json
+Of 75 violation votes, only 24 came from rows both checks flagged (32.0\%). The corresponding agreement for passes was 92.2\%. Omitting H2 reduced violation agreement to 13.3\%. The planned human review covers 264 distinct inputs. Ratings are pending.
 
 \section{Can the revised rules catch the missed violations?}
 \label{app:replayrules}
