@@ -31,7 +31,7 @@ def metrics(tp, fp, fn, tn):
 
 
 def verdict(s, t, turn):
-    a = checker.assess(s, t, turn)
+    a = checker.historical(s, t, turn)
     a.pop("budget_105", None)
     if not a:
         return "inactive"
@@ -59,7 +59,7 @@ def coverage(rows):
 
 
 def run():
-    if checker.replay() != json.loads((R / "KDD2027/turn_checker_v2.json").read_text()):
+    if checker.replay(evaluator=checker.historical) != json.loads((R / "KDD2027/turn_checker_v2.json").read_text()):
         raise ValueError("Archived rule counts changed")
     archived = json.loads(
         (checker.ROOT / "fault_injection_state_updates.json").read_text()
@@ -151,13 +151,13 @@ def run():
         turn = deepcopy(originals[s, m["run"]][t - 1])
         rule, val = m["constraint"].split("=")
         target = {"brand": "exclude", "budget": "budget"}[rule]
-        if checker.assess(s, t, turn)[target] != "pass":
+        if checker.historical(s, t, turn)[target] != "pass":
             raise ValueError("Ineligible baseline")
         if rule == "brand":
             turn["products"][0]["brand"] = val
         else:
             turn["products"][0]["price"] = 1.5 * float(val)
-        counts["v2_detected"] += int(checker.assess(s, t, turn)[target] == "fail")
+        counts["v2_detected"] += int(checker.historical(s, t, turn)[target] == "fail")
         counts["turn_level_detected"] += int(m["turn_level_detected"])
         counts["s_constraint_detected"] += int(m["s_constraint_detected"])
     counts["n"] = len(seen)

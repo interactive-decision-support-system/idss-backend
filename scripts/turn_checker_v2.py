@@ -77,14 +77,62 @@ def check(p,key,value):
         return n>=value
     raise ValueError(key)
 
-def assess(s,t,turn):
+# A small laptop vocabulary, not a general manufacturer recognizer.
+_MAKERS = {
+    "hp", "dell", "apple", "lenovo", "acer", "asus", "msi", "microsoft",
+    "samsung", "lg", "toshiba", "system76", "gigabyte", "panasonic",
+    "huawei", "razer", "fujitsu", "google", "alienware", "framework",
+}
+_PREFIX = re.compile(
+    r"^(?:(?:20\d\d|renewed|refurbished|premium|new|latest|business|amazon renewed)\s+)*"
+    r"(" + "|".join(sorted(_MAKERS)) + r")\b"
+)
+
+
+def manufacturer(product):
+    """Resolve explicit brands and leading laptop names, abstaining on ambiguity."""
+    def clean(value):
+        if not isinstance(value, str):
+            return ""
+        text = re.sub(r"[\W_]+", " ", value.casefold()).strip()
+        return re.sub(r"\bhewlett packard\b", "hp", text)
+
+    field = clean(product.get("brand"))
+    title = clean(product.get("name"))
+    if field in {"", "n a", "unknown", "other", "amazon renewed", "renewed", "generic"}:
+        field = ""
+    detected = _PREFIX.match(title)
+    if not detected:
+        return field if field in _MAKERS else None
+    candidate = detected.group(1)
+    if field and field != candidate:
+        return None
+    # Do not treat the target of an accessory listing as its manufacturer.
+    if re.search(r"\b(?:compatible with|replacement for|case for|charger for|adapter for)\b", title):
+        return None
+    if any(token in _MAKERS - {candidate} for token in title.split()):
+        return None
+    return candidate
+
+
+def assess(s, t, turn, *, resolve_brand=True, literal_budget=True):
+    """Default to the updated policy. Both switches off reproduce frozen v2."""
     products = turn.get('products') or []
     rules = active(s,t)
     if 'budget' in rules:
         rules['budget_105'] = rules['budget']
     result = {}
     for key,value in rules.items():
-        checks = [check(p,key,value) for p in products]
+        checks = []
+        for p in products:
+            if resolve_brand and key in ("brand", "presence", "exclude"):
+                p = dict(p, brand=manufacturer(p))
+            # S7 increases its originally strict ceiling to "stretch to $1400".
+            if literal_budget and key == "budget" and (s in (1, 5, 6, 10) or (s, t) == (7, 1)):
+                price = p.get("price")
+                checks.append(price < value if numeric(price) else None)
+            else:
+                checks.append(check(p, key, value))
         if not checks:
             verdict = "no_products"
         elif key=='presence':
@@ -94,7 +142,11 @@ def assess(s,t,turn):
         result[key] = verdict
     return result
 
-def replay():
+def historical(s, t, turn):
+    return assess(s, t, turn, resolve_brand=False, literal_budget=False)
+
+
+def replay(*, evaluator=assess):
     totals = {}
     for file,systems in [('geval_multiturn_passatk5_20260421_3way_clean.json',('idss','gpt','gemini')),
                          ('geval_multiturn_nosession_ablation.json',('idss',))]:
@@ -112,7 +164,7 @@ def replay():
                     if len(turns)!=LENGTH[s-1]:
                         raise ValueError('Unexpected turn count')
                     for t,turn in enumerate(turns,1):
-                        for key,outcome in assess(s,t,turn).items():
+                        for key,outcome in evaluator(s,t,turn).items():
                             counts[key][outcome]+=1
             totals['no_session' if 'nosession' in file else system] = counts
     return totals

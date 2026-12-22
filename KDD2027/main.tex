@@ -23,7 +23,7 @@
 % Source: KDD2027/artifact/results.json, KDD2027/artifact/scores.csv, KDD2027/main.tex Tables 2 and 3 and Appendix on error analysis; held-out sentence: KDD2027/revision_check/live_heldout_results.md (JULI: rewrite)
 \begin{abstract}
 A shopping agent can earn a perfect constraint score even when none of its recommendations matches the brand the user requested. Which failures can the benchmark detect? We audited a constraint-store shopping agent (\Sys{}) and two baselines on 10 shopping scenarios with five runs per system and scenario. The deterministic checker received 55\% of the weight in a combined score but reached its ceiling on 149 of 150 runs, including nine false passes through a free-text fallback. Its weighted term accounted for 1.5\% of score variance, the language model judge for 96.9\% and their covariance term for 1.6\%. On 40 sampled transcripts, a blinded author rating correlated with the judge (Spearman $\rho=0.69$). Neither reproduced the full-sample ranking. Coverage also differed. \Sys{} returned products on every constrained turn, compared with 65\% and 44\% for the baselines. Only those turns counted toward the violation rate.
-Removing the \Sys{} constraint store left all 60 checks of newly stated constraints satisfied. The agent violated 10 of 55 checks carried over from earlier turns (95\% CI [0.00, 0.55]). All ten violations came from one scenario. Without it, both systems passed all 45 remaining checks. On eight held-out scripts run afterwards, the full agent broke the active request in 5 of 40 final turns, all in one script, because an intent router cleared its stored constraints. In another scenario, only the judge caught a missing brand requirement. These results show why a benchmark should report which constraints it checks, how often it can check them and which component accounts for a score change.
+Removing the \Sys{} constraint store left all 60 checks of newly stated constraints satisfied. The agent violated 10 of 55 checks carried over from earlier turns (95\% CI [0.00, 0.55]). All ten violations came from one scenario. Without it, both systems passed all 45 remaining checks. On eight scripts held out from tuning and reused across evaluations, the full agent broke the active request in 5 of 40 final turns, all in one script, because an intent router cleared its stored constraints. In another scenario, only the judge caught a missing brand requirement. These results show why a benchmark should report which constraints it checks, how often it can check them and which component accounts for a score change.
 \end{abstract}
 \ccsdesc[500]{Information systems~Recommender systems}
 \ccsdesc[300]{Computing methodologies~Natural language processing}
@@ -338,7 +338,7 @@ $a=0.55$, $b=0.45$, the decomposition
 $\mathrm{Var}(S)=a^2\mathrm{Var}(C)+b^2\mathrm{Var}(J)+2ab\,\mathrm{Cov}(C,J)$
 assigns 1.5\% of the composite's variance to the deterministic term, 96.9\% to
 the judge term, and 1.6\% to their covariance. In practice, with
-$s_{\text{constraint}}=1$, a run passes whenever $s_{\text{judge}}\geq 0.222$.
+$s_{\text{constraint}}=1$, a run passes whenever $s_{\text{judge}}\geq 2/9$.
 
 Part of this ceiling is not earned. Nine of the 149 perfect scores are S8
 baseline runs (four \GPTCatalog{}, five \GeminiCatalog{}) whose final reply
@@ -464,15 +464,13 @@ finds no difference worth interpreting: no first-stated violations anywhere, and
 informative. \Sys{}-Full and \Sys{}-NoSession both returned products on all 105
 constrained turns, so their denominators match, and neither violated any of its
 60 first-stated checks. On carry-over checks, however, \Sys{}-Full violated 0 of
-55 and \Sys{}-NoSession 10 of 55. Removing persisted state thus degrades compliance
-specifically for constraints that must survive a turn boundary, which is the
-pattern the store hypothesis predicts and which no scenario-level score can show.
+55 and \Sys{}-NoSession 10 of 55. The turn-level breakdown localizes the difference to requirements carried forward from an earlier request.
 
 The evidence is narrow. All ten violations come from one scenario, S1, where
 both active constraints (the \$1000 ceiling and the HP exclusion, stated in
 turn~3) were violated in turn~4 in all five runs; the other six scenarios with
 carry-over checks produced 0/45. The effect is reproducible where it occurs,
-but the scenario-clustered interval is wide ([0.00, 0.55]), and the result
+but only seven scripts contribute carry-over checks. The interval over these scripts is wide ([0.00, 0.55]). This result
 shows that the check can expose one accumulation failure, not that it is
 sensitive across overwrite, reversal, or exclusion persistence.
 
@@ -1238,11 +1236,7 @@ All models are accessed through provider APIs under the aliases
 verifier); dated snapshots were not recorded. The judges run at temperature 0
 and the baselines at 0.3 with a 600-token budget; \Sys{}'s main shopping-agent
 calls use the API default temperature. Re-scoring stored outputs is
-deterministic; re-running any model call is only partially reproducible. All
-analyses in this paper other than the original runs and the blinded verifier
-re-score stored outputs and issue no model calls. We will release the evaluation
-harness, the deterministic checkers, the scenario specifications, the stored run
-files and every re-analysis script after review.
+deterministic; re-running any model call is only partially reproducible. The original score decomposition and carry-over analysis reuse stored outputs. The matched and live experiments required additional calls. The anonymous archive includes aggregate data, verification code and synthetic tests. The live review packet and raw traces remain private.
 \section{Query construction details}
 \label{app:queries}
 
@@ -1356,6 +1350,10 @@ We wrote a second checker from the final price and brand requests and applied it
 % Source: extensions_dec20/results.json, distinct_missed_names and conversations_missed
 Ignoring product names missed three flagged rows across two product names. In each case the brand field read Amazon Renewed while the name identified a Lenovo laptop. Each affected conversation still contained another flagged recommendation, so the conversation verdicts stayed the same. This agreement checks the implementation. Both checkers use the same catalog evidence and can miss the same user needs.
 
+% Source: api_review/outcomes.json
+\paragraph{Can a language model reproduce the flags?}
+We gave GPT-5.4 Nano the three ordered requests and one product's title, brand and price. We hid the system and prior verdict, restricted the task to the active price and manufacturer rules, and allowed abstention. Across eight scripts, identical inputs shared a judgment (264 distinct prompts for 392 product rows). Nano abstained on 27 rows, including two checker flags. On the remaining 365, both flagged 12 and passed 302 (314/365 agreement, 86.0\%). Nano alone flagged 40. The checker alone flagged 11, ten of them on script H2, where the shopper lowered the budget while retaining a brand exclusion. These counts measure agreement on repeated product rows. Independent human labels are needed to assign errors.
+
 \section{Can the revised rules catch the missed violations?}
 \label{app:replayrules}
 
@@ -1364,7 +1362,7 @@ In an exploratory replay, we checked each product list against the rules active 
 
 % Source: robustness_dec19/results.json, carryover, mutations and by_kind
 \paragraph{Planted violations.}
-Of 55 violations of unchanged requirements, the original final checker caught 40. Both turn checkers caught all 55. When the active requirements changed, the final checker caught 10 of 30 planted violations, the original turn checker caught 20 and the revised checker caught all 30. None raised an alarm on the 20 legal edits. Five of these edits fell on a turn with no active rule after the shopper lifted the exclusion. Silence on those turns gives no evidence of successful verification.
+Of 55 violations of unchanged requirements, the original final checker caught 40. Both turn checkers caught all 55. When the active requirements changed, the final checker caught 10 of 30 planted violations, the original turn checker caught 20 and the revised checker caught all 30. None raised an alarm on the 20 legal edits. Five of these edits fell on a turn with no active rule after the shopper lifted the exclusion. Silence on those turns gives no evidence of successful verification. Appendix~\ref{app:reseller} examines a separate failure involving reseller names.
 
 % Source: robustness_dec19/results.json and KDD2027/main.tex, original coverage analysis
 \paragraph{Original turns.}

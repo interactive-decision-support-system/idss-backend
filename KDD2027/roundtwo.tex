@@ -7,3 +7,13 @@ The 115 test tasks contained 36 delivered-order exchange actions. We required a 
 
 % Source: round2/result.json
 Checking whether the order changed at all caught 27 of 35 omissions. Comparing the resulting items with the full reference caught all 35 by construction. The eight missed omissions show what a check for any change overlooks when one action covers multiple items. This replay assumes the requested replacements are known. It measures neither the ability to infer intent from dialogue nor the frequency of errors among shoppers.
+
+\section{When the catalog obscures the manufacturer}
+\label{app:reseller}
+Shopping Reasoning Bench uses expert-authored missions and criterion-level rubrics \cite{Fan2026Shopping}. We examined a narrower question. Can the representation of a product change the verdict on an unchanged request?
+
+% Source: scripts/turn_checker_v2.py, scripts/test_reseller.py
+In an authored example, the shopper excludes HP and the agent returns an HP laptop whose brand field says Amazon Renewed. The original v2 brand rule passes the item. Our alternative uses a short list of manufacturers and recognizes a leading manufacturer name after common catalog prefixes. It flags the HP laptop and abstains when it cannot resolve the manufacturer or the fields conflict. This rule assumes laptop listings and a known active constraint. It does not infer the request from the conversation.
+
+% Source: review_dec21/replay.py, review_dec21/results.json
+We crossed that change with a second rule that reads \emph{under} as a strict inequality and permits equality for an explicit maximum. We replayed the same 115 active turns per system under all four combinations. Changing the price boundary alone left aggregate turn verdicts unchanged. Under manufacturer resolution, six of 70 passes for \Sys{} and three of 60 for its ablation became unknown. No other turn changed verdict. Neither change exposed a new violation in this replay. These are exploratory comparisons on the original scripts. The reseller example tests a possible failure, while the separate live check counts actual product rows.

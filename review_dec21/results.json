@@ -1,0 +1,112 @@
+{
+  "gemini": {
+    "both": {
+      "fail": 1,
+      "no_products": 64,
+      "pass": 30,
+      "unknown": 20
+    },
+    "name": {
+      "fail": 1,
+      "no_products": 64,
+      "pass": 30,
+      "unknown": 20
+    },
+    "original": {
+      "fail": 1,
+      "no_products": 64,
+      "pass": 30,
+      "unknown": 20
+    },
+    "price": {
+      "fail": 1,
+      "no_products": 64,
+      "pass": 30,
+      "unknown": 20
+    },
+    "transitions": {
+      "fail->fail": 1,
+      "no_products->no_products": 64,
+      "pass->pass": 30,
+      "unknown->unknown": 20
+    }
+  },
+  "gpt": {
+    "both": {
+      "no_products": 42,
+      "pass": 49,
+      "unknown": 24
+    },
+    "name": {
+      "no_products": 42,
+      "pass": 49,
+      "unknown": 24
+    },
+    "original": {
+      "no_products": 42,
+      "pass": 49,
+      "unknown": 24
+    },
+    "price": {
+      "no_products": 42,
+      "pass": 49,
+      "unknown": 24
+    },
+    "transitions": {
+      "no_products->no_products": 42,
+      "pass->pass": 49,
+      "unknown->unknown": 24
+    }
+  },
+  "idss": {
+    "both": {
+      "pass": 64,
+      "unknown": 51
+    },
+    "name": {
+      "pass": 64,
+      "unknown": 51
+    },
+    "original": {
+      "pass": 70,
+      "unknown": 45
+    },
+    "price": {
+      "pass": 70,
+      "unknown": 45
+    },
+    "transitions": {
+      "pass->pass": 64,
+      "pass->unknown": 6,
+      "unknown->unknown": 45
+    }
+  },
+  "no_session": {
+    "both": {
+      "fail": 21,
+      "pass": 57,
+      "unknown": 37
+    },
+    "name": {
+      "fail": 21,
+      "pass": 57,
+      "unknown": 37
+    },
+    "original": {
+      "fail": 21,
+      "pass": 60,
+      "unknown": 34
+    },
+    "price": {
+      "fail": 21,
+      "pass": 60,
+      "unknown": 34
+    },
+    "transitions": {
+      "fail->fail": 21,
+      "pass->pass": 57,
+      "pass->unknown": 3,
+      "unknown->unknown": 34
+    }
+  }
+}
