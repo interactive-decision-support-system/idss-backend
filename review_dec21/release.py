@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / "KDD2027"
 sources = {n: out/"artifact"/n for n in
            ("README.md","counts.csv","scores.csv","results.json","verify.py","test_verify.py")}
-for rel in ("api_review/README.md", "api_review/verify.py", "api_review/outcomes.json", "scripts/turn_checker_v2.py", "scripts/test_reseller.py", "review_dec21/replay.py",
+for rel in ("checks_dec21/stress.py", "checks_dec21/results.json", "checks_dec21/test_stress.py", "api_review/README.md", "api_review/verify.py", "api_review/outcomes.json", "scripts/turn_checker_v2.py", "scripts/test_reseller.py", "review_dec21/replay.py",
             "review_dec21/results.json", "robustness_dec19/results.json",
             "round2/result.json", "round2/exchange.py", "round2/README.md",
             "extensions_dec20/results.json", "extensions_dec20/pilot.py"):
